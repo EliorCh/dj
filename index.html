@@ -22,8 +22,23 @@ h1 span{color:var(--a)}h1 b{color:var(--b);font-weight:800}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #start{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;text-align:center;padding:20px;background:radial-gradient(circle at 30% 40%,#21d4fd33,transparent 50%),radial-gradient(circle at 70% 60%,#ff3d8b33,transparent 50%),#07080dee;z-index:2}
 #play:fullscreen{background:var(--bg);display:flex;flex-direction:column;padding:8px;--cw:calc(100vw - 16px);--avail:calc(100vh - var(--wfh) - 24px)}
+#setup{position:fixed;inset:0;z-index:30;overflow:auto;padding:24px 16px;background:radial-gradient(circle at 20% 10%,#21d4fd22,transparent 40%),radial-gradient(circle at 85% 90%,#ff3d8b22,transparent 40%),#07080df5}
+#setup[hidden]{display:none}
+.sbox{max-width:1100px;margin:0 auto}
+.shead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.shead h2{margin:0;font-size:clamp(22px,2.6vw,30px);font-weight:800}.shead h2 span{color:var(--a)}.shead h2 b{color:var(--b)}
+.go{font-size:20px;padding:12px 40px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;box-shadow:none}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.scard{background:var(--panel);border-radius:14px;padding:16px 18px;box-shadow:inset 0 0 0 1px #2a2f40}
+.scard h3{margin:0 0 6px;font-size:18px;display:flex;align-items:center;gap:10px}
+.scard h3 i{font-style:normal;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--a);color:#07080d;font-size:14px;font-weight:800}
+.scard p{margin:0 0 10px;color:#c6cad8;font-size:15px}
+.scard ul{margin:0;padding-left:18px;color:#c6cad8;font-size:15px}.scard li{margin:3px 0}
+.scard .grp{margin-bottom:8px}
+.sstat{color:var(--ok,#7cff6b)!important;font-weight:600;font-size:14px!important;margin:4px 0 0!important}
+.chk{display:flex;gap:8px;align-items:center;color:#c6cad8;font-size:14px;margin-top:4px}.chk input{width:18px;height:18px;accent-color:var(--a)}
 #start p{margin:0;color:var(--dim);max-width:46ch}
-#pair{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#07080dd9;padding:16px}
+#pair{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#07080dd9;padding:16px}
 #pair[hidden]{display:none}
 #pair .card{background:var(--panel);border-radius:16px;padding:20px;width:min(100%,460px);box-shadow:0 0 0 1px #2a2f40,0 30px 80px #000a}
 #pair h2{margin:0 0 12px;font-size:22px}
@@ -75,6 +90,38 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
 </style>
 </head>
 <body>
+<div id="setup" role="dialog" aria-labelledby="setupT">
+  <div class="sbox">
+    <div class="shead"><h2 id="setupT"><span>DJ</span> <b>Cam</b> Controller · setup</h2><button id="go" class="go">Start</button></div>
+    <div class="sgrid">
+      <section class="scard"><h3><i>1</i>Music</h3>
+        <p>Pick a folder or a few tracks. BPM and waveforms are analysed on this computer; nothing is uploaded. Skip this to start with two demo loops.</p>
+        <div class="grp"><label class="file">Choose folder<input type="file" id="sdir" webkitdirectory multiple></label><label class="file">Single files<input type="file" id="sfiles" accept="audio/*" multiple></label></div>
+        <p class="sstat" id="sMusic">No tracks yet · demo loops will be loaded</p>
+      </section>
+      <section class="scard"><h3><i>2</i>Camera</h3>
+        <p>Use this Mac's camera, an iPhone over Continuity Camera (Chrome), or any phone over Wi-Fi with a QR code.</p>
+        <div class="grp" id="sCamSlot"><button id="sCamAllow">Allow camera</button><button id="sQR">Phone via QR</button></div>
+        <label class="chk"><input type="checkbox" id="sCalib"> Calibrate my pinch after starting (10 seconds)</label>
+      </section>
+      <section class="scard"><h3><i>3</i>Sound</h3>
+        <p>Speakers play the mix. For headphone cueing pick AirPods (click "Find outputs" first, Chrome only lists them after a one-time microphone permission) or use Split Cue on one pair.</p>
+        <div id="sAudioSlot"></div>
+      </section>
+      <section class="scard"><h3><i>?</i>How to play</h3>
+        <ul>
+          <li><b>Pinch</b> thumb and index over a control to grab it; open your fingers to let go.</li>
+          <li>Faders and knobs: move your hand <b>up/down</b>. Crossfader: <b>left/right</b>.</li>
+          <li>Buttons: rest your hand on it for a moment, then pinch.</li>
+          <li><b>Jog</b>: centre = hold and scratch, outer ring = nudge.</li>
+          <li><b>Double pinch</b> resets a control. Hold CUE and drag onto ▶ to keep playing.</li>
+          <li>Mouse works for everything too. Full guide below the controller.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+
 <header>
   <h1><span>DJ</span> <b>Cam</b> Controller</h1>
   <div id="status">Waiting to start</div>
@@ -86,10 +133,6 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
   <div class="stage" id="stage">
     <video id="video" playsinline muted></video>
     <canvas id="cv"></canvas>
-    <div id="start">
-      <button id="go">Start</button>
-      <p>Your browser will ask for camera access. Both decks load with demo loops (124 BPM) so you can try it right away. Load your own library below the controller.</p>
-    </div>
   </div>
   </div>
 
@@ -110,6 +153,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
       <button id="reset">Reset controls</button>
       <label class="sel">Auto mix <select id="amBars"><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option></select></label>
       <button id="fs">Fullscreen</button>
+      <button id="setupBtn">Setup &amp; help</button>
     </div>
   </div>
 
@@ -204,6 +248,8 @@ function initHP() {
   for (const d of [decks.A, decks.B]) { d.cueTap = ac.createGain(); d.cueTap.gain.value = d.pfl ? 1 : 0; d.filt.connect(d.cueTap); d.cueTap.connect(hp.cue); }
   setHpMix(+$('hpMix').value); hp.out.gain.value = +$('hpVol').value;
   listOutputs();
+  const m = $('outMain').value; if (m && m !== 'default' && ac.setSinkId) ac.setSinkId(m).catch(() => {});
+  if ($('outHp').value) setHpOut($('outHp').value);
 }
 function setHpMix(m) { if (!hp.cueLvl) return; hp.cueLvl.gain.value = Math.cos(m * Math.PI / 2); hp.masLvl.gain.value = Math.sin(m * Math.PI / 2); }
 function setSplit(on) {
@@ -1248,15 +1294,44 @@ async function initAudio() {
   }
   if (psReady) for (const d of [decks.A, decks.B]) d.initScratch();
 }
+try { history.scrollRestoration = 'manual'; } catch (e) {}
+window.scrollTo(0, 0);
+const homes = [];
+function mountIn(el, slot) { const ph = document.createComment('home'); el.before(ph); homes.push([el, ph]); slot.appendChild(el); }
+function sendHome() { while (homes.length) { const [el, ph] = homes.pop(); ph.replaceWith(el); } }
+function openSetup() {
+  $('setup').hidden = false;
+  mountIn(document.querySelector('.bar.audio .grp'), $('sAudioSlot'));
+  if (video.srcObject) { mountIn($('cam'), $('sCamSlot')); mountIn($('camref'), $('sCamSlot')); }
+  updateSetupMusic();
+}
+function updateSetupMusic() {
+  const n = lib.length;
+  $('sMusic').textContent = n ? `${n} track${n > 1 ? 's' : ''} in the library` + (started ? '' : ' · the first two load onto the decks') : 'No tracks yet · demo loops will be loaded';
+}
+let started = false;
+$('sdir').addEventListener('change', e => { addFiles(e.target.files); updateSetupMusic(); });
+$('sfiles').addEventListener('change', e => { addFiles(e.target.files); updateSetupMusic(); });
+$('sCamAllow').addEventListener('click', async () => {
+  try { await openCamera(); if (!$('sCamSlot').contains($('cam'))) { mountIn($('cam'), $('sCamSlot')); mountIn($('camref'), $('sCamSlot')); } $('sCamAllow').hidden = true; }
+  catch (e) { setStatus('No camera access (' + e.name + ')'); }
+});
+$('sQR').addEventListener('click', () => $('phone').click());
+$('setupBtn').addEventListener('click', openSetup);
+setTimeout(() => { openSetup(); listOutputs().catch(() => {}); });   // after the whole script (library etc.) is initialised
 $('go').addEventListener('click', async () => {
-  $('go').disabled = true;
+  sendHome(); $('setup').hidden = true; window.scrollTo(0, 0);
+  if (started) return;
+  started = true; $('go').textContent = 'Done';
   await initAudio(); await ac.resume();
-  setStatus('Building demo loops…');
-  await Promise.all([loadDemo('A'), loadDemo('B')]);
-  $('start').remove();
+  setStatus('Loading decks…');
+  if (lib.length) {
+    await loadEntry(lastView[0] || lib[0], 'A');
+    if (lib.length > 1) await loadEntry(lastView[1] || lib[1], 'B'); else await loadDemo('B');
+  } else await Promise.all([loadDemo('A'), loadDemo('B')]);
   setStatus('Requesting camera access…');
   try { if (localStorage.getItem('djcam-paired')) startPeer().catch(() => {}); } catch (e) {}
-  try { await openCamera(); }
+  try { if (!video.srcObject) await openCamera(); }
   catch (e) { setStatus('No camera access (' + e.name + '). You can still use the mouse.'); return; }
   setStatus('Loading the hand-tracking model…');
   try {
@@ -1266,6 +1341,7 @@ $('go').addEventListener('click', async () => {
     try { landmarker = await HandLandmarker.createFromOptions(fs, opts('GPU')); }
     catch (e) { landmarker = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
     setStatus('Ready. Raise a hand in front of the camera');
+    if ($('sCalib').checked) setTimeout(() => $('calib').click(), 600);
   } catch (e) { console.error(e); setStatus('Could not load the hand model (needs internet). You can still use the mouse.'); }
 });
 
@@ -1288,6 +1364,7 @@ function addFiles(list) {
     const e = { file: f, path, name: f.name.replace(/\.[^.]+$/, ''), bpm: null, b0: 0, dur: null, state: 'queued' };
     lib.push(e); queue = queue.then(() => analyzeEntry(e));
   }
+  if (typeof updateSetupMusic === 'function') try { updateSetupMusic(); } catch (e) {}
   $('libnote').textContent = `${lib.length} tracks in the library. BPM is analysed in the background, one track at a time. If it comes out half or double, click the number.`;
   render();
 }
