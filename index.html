@@ -108,6 +108,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
       <button id="skel" class="on">Hand skeleton</button>
       <button id="acue" class="on">Auto Cue</button>
       <button id="reset">Reset controls</button>
+      <label class="sel">Auto mix <select id="amBars"><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option></select></label>
       <button id="fs">Fullscreen</button>
     </div>
   </div>
@@ -161,8 +162,9 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
     <div><h3>Pinch = grab</h3><p>Touch your thumb to your index finger over a control. While the pinch is held, the control is locked to your hand and follows it. Open your fingers to let go. Buttons only fire if your hand rested on them for a moment before the pinch, and pinches shorter than 0.07 s are ignored. "Calibrate pinch" learns your hand's range.</p></div>
     <div><h3>How each control moves</h3><ul><li>Vertical faders (volume, tempo): up and down</li><li>Knobs (EQ, filter): also up and down</li><li>Crossfader: left and right</li><li>▶, CUE, SYNC, hot cues and loops: a short pinch</li><li>Jog, centre of the platter: pinch stops the track like a hand on vinyl, moving up and down scratches, letting go keeps playing</li><li>Jog, outer ring: while playing it briefly speeds up or slows down to line up beats; when stopped it moves through the track</li></ul></div>
     <div><h3>Hot cues and loops</h3><p>Pinching an empty hot cue saves the current position, snapped to the nearest beat. Pinching a saved hot cue jumps to it and starts playing. Holding a pinch for a second deletes it. The loop buttons (1, 2, 4, 8 beats) lock a loop starting on the current beat. Pinch the same size again to release it, or another size to change the length. Loops need the track's BPM to be known.</p></div>
+    <div><h3>Pad FX and auto mix</h3><p>The small FX button next to the hot cues switches the pads to ECHO, REVERB, FLANGER and ROLL. An effect runs while you hold the pinch; move your hand up or down to change the amount (for ROLL, the loop length). Echo and reverb tails ring out after you let go, and ROLL resumes where the track would have been. AUTO MIX in the mixer syncs the next deck, starts it from its cue on the next bar, crossfades over the chosen number of bars and swaps the bass halfway. Press it again, or grab the crossfader, to stop.</p></div>
     <div><h3>KEY LOCK</h3><p>When it's on, changing the tempo doesn't change the pitch, so vocals don't turn into chipmunks. Big tempo changes add a slight chorus colour and about 25 ms of latency.</p></div>
-    <div><h3>CUE, Auto Cue and browser</h3><p>When the deck sits on its cue point, holding CUE plays from it and releasing jumps back. Pressing ▶ while holding keeps it playing. When the deck is stopped elsewhere, CUE sets a new cue point there. Auto Cue puts every new track on its first sound. At the top of the mixer, ▲▼ step through the library (hold to scroll fast) and LOAD A / LOAD B load the selected track. A quick double pinch on a control resets it to its default.</p></div>
+    <div><h3>CUE, Auto Cue and browser</h3><p>When the deck sits on its cue point, holding CUE plays from it and releasing jumps back. Pressing ▶ while holding, or dragging the pinch from CUE onto ▶ and letting go there, keeps it playing. When the deck is stopped elsewhere, CUE sets a new cue point there. Auto Cue puts every new track on its first sound. At the top of the mixer, ▲▼ step through the library (hold to scroll fast) and LOAD A / LOAD B load the selected track. A quick double pinch on a control resets it to its default.</p></div>
     <div><h3>Headphones (CUE)</h3><p>Pick your AirPods under "Headphones" and the computer speakers or wired output under "Speakers / mix". The CUE buttons in the mixer send a channel to the headphones before its volume fader, so you can prepare the next track without the room hearing it. The CUE↔MIX slider sets how much of the mix you also hear in the headphones. Without AirPods, Split Cue plays the cue in the left ear and the mix in the right.</p></div>
     <div><h3>SYNC</h3><p>SYNC on one deck locks it to the other: its tempo follows the other deck's BPM and the beats are phase-aligned. Moving the tempo fader by hand turns SYNC off. The four dots next to the BPM show which beat of the bar you're on.</p></div>
     <div><h3>Desk View</h3><p>On a Mac using an iPhone as a webcam (Continuity Camera) or a 12MP Center Stage camera, open Desk View, click "Desk View" here and pick its window. The picture becomes a top-down view of the desk and mirroring turns off automatically.</p></div>
@@ -180,6 +182,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 /* ---------- audio ---------- */
 let ac = null, master = null, spk = null;
+function impulse(c, secs) {
+  const n = Math.floor(c.sampleRate * secs), b = c.createBuffer(2, n, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+  return b;
+}
+const FXN = ['ECHO', 'REVERB', 'FLANGER', 'ROLL'], FXCOL = ['#7cff6b', '#b98cff', '#ffd23f', '#ff6b6b'];
 /* Headphones: per-channel CUE (post-EQ, pre-fader) → cue bus; cue/master blend → a MediaStream played by an <audio> element
    whose output device is chosen separately (e.g. AirPods). "Split" mode: left ear = cue, right ear = master, on the main output. */
 const hp = { el: null, split: false };
@@ -248,7 +256,18 @@ class Deck {
     this.vol = c.createGain(); this.xf = c.createGain();
     this.head = c.createGain(); this.head.connect(this.low); this.keylock = false;
     this.low.connect(this.mid); this.mid.connect(this.high); this.high.connect(this.filt);
-    this.filt.connect(this.vol); this.vol.connect(this.xf); this.xf.connect(master);
+    this.fx = c.createGain(); this.filt.connect(this.fx); this.fx.connect(this.vol); this.vol.connect(this.xf); this.xf.connect(master);
+    const gain = v => { const n = c.createGain(); n.gain.value = v; return n; };
+    // echo (send, feedback; the tail rings out after release)
+    this.eSend = gain(0); this.eDel = c.createDelay(4); this.eFb = gain(0.45); this.eOut = gain(0.8);
+    this.fx.connect(this.eSend); this.eSend.connect(this.eDel); this.eDel.connect(this.eFb); this.eFb.connect(this.eDel); this.eDel.connect(this.eOut); this.eOut.connect(this.vol);
+    // reverb (generated impulse)
+    this.rSend = gain(0); this.conv = c.createConvolver(); this.conv.buffer = impulse(c, 2.6); this.rOut = gain(0.9);
+    this.fx.connect(this.rSend); this.rSend.connect(this.conv); this.conv.connect(this.rOut); this.rOut.connect(this.vol);
+    // flanger (short modulated delay with feedback, mixed with the dry signal)
+    this.flSend = gain(0); this.flDel = c.createDelay(0.05); this.flDel.delayTime.value = 0.004; this.flFb = gain(0.55);
+    this.lfo = c.createOscillator(); this.lfo.frequency.value = 0.25; this.lfoG = gain(0.0028); this.lfo.connect(this.lfoG); this.lfoG.connect(this.flDel.delayTime); this.lfo.start();
+    this.fx.connect(this.flSend); this.flSend.connect(this.flDel); this.flDel.connect(this.flFb); this.flFb.connect(this.flDel); this.flDel.connect(this.vol);
   }
   dur() { return this.buffer ? this.buffer.duration : 0; }
   time() {
@@ -362,6 +381,38 @@ class Deck {
     else this.cue = this.pos;
   }
   cueUp() { if (this.cuePrev) { this.cuePrev = false; this.pause(); this.pos = this.cue; } }
+  beatSec() { return this.bpm ? 60 / (this.bpm * this.rate) : 0.5; }
+  fxStart(i, depth) {
+    if (!ac) return; const t = ac.currentTime, b = this.beatSec();
+    if (i === 0) { this.eDel.delayTime.setValueAtTime(b * 0.75, t); this.eSend.gain.setTargetAtTime(1, t, 0.01); }
+    if (i === 1) this.rSend.gain.setTargetAtTime(1, t, 0.02);
+    if (i === 2) { this.lfo.frequency.setValueAtTime(1 / (b * 8), t); this.flSend.gain.setTargetAtTime(0.9, t, 0.01); }
+    if (i === 3) this.rollStart();
+    this.fxDepth(i, depth);
+  }
+  fxDepth(i, v) {
+    if (!ac) return; const t = ac.currentTime;
+    if (i === 0) this.eFb.gain.setTargetAtTime(0.3 + 0.5 * v, t, 0.03);
+    if (i === 1) this.rOut.gain.setTargetAtTime(0.4 + 1.1 * v, t, 0.03);
+    if (i === 2) this.flFb.gain.setTargetAtTime(0.3 + 0.55 * v, t, 0.03);
+    if (i === 3 && this.roll) { const n = [0.125, 0.25, 0.5, 1][Math.min(3, Math.floor(v * 3.99))]; if (n !== this.lpBeats) this.loopBeats(n); }
+  }
+  fxStop(i) {
+    if (!ac) return; const t = ac.currentTime;
+    if (i === 0) this.eSend.gain.setTargetAtTime(0, t, 0.01);
+    if (i === 1) this.rSend.gain.setTargetAtTime(0, t, 0.05);
+    if (i === 2) this.flSend.gain.setTargetAtTime(0, t, 0.05);
+    if (i === 3) this.rollEnd();
+  }
+  rollStart() {               // momentary beat loop in slip mode: on release the track is where it would have been
+    if (!this.buffer || !this.bpm || !this.playing) return;
+    this.roll = { from: this.time(), t0: ac.currentTime };
+    this.lp = null; this.lpBeats = 0; this.loopBeats(0.25);
+  }
+  rollEnd() {
+    const r = this.roll; if (!r) return; this.roll = null;
+    this.exitLoop(); this.seek(r.from + (ac.currentTime - r.t0) * this.rate);
+  }
   playBtn() { if (this.cuePrev) { this.cuePrev = false; return; } this.toggle(); }  // PLAY while holding CUE keeps playing
   setRate(r) {
     if (this.playing) { this.pos = this.time(); this.t0 = ac.currentTime; }
@@ -545,6 +596,51 @@ function alignPhase(d) {
   let delta = fo - fd; if (delta > 0.5) delta -= 1; if (delta < -0.5) delta += 1;
   if (Math.abs(delta) > 0.005) d.seek(d.time() + delta * pd);
 }
+/* AUTO MIX: beat-aware transition. Sync the incoming deck, start it from its cue on the next bar of the outgoing deck,
+   move the crossfader over N bars and swap the bass in the middle. Without BPM: a plain timed crossfade. */
+let am = null, amBars = 8;
+const ctl = id => controls.find(c => c.id === id);
+const setCtl = (id, v) => { const c = ctl(id); c.value = v; c.set(v); };
+function automixToggle() {
+  if (am) { automixEnd(false); setStatus('Auto mix cancelled'); return; }
+  if (!ac) return;
+  const A = decks.A, B = decks.B;
+  const from = A.playing && !B.playing ? A : B.playing && !A.playing ? B : xfade < 0.5 ? A : B, to = other(from);
+  if (!from.playing) { setStatus('Auto mix needs a playing deck'); return; }
+  if (!to.buffer) { setStatus(`Load a track on deck ${to.name} first`); return; }
+  if (to.playing) to.pause();
+  to.pos = to.cue;
+  const beats = !!(from.bpm && to.bpm);
+  if (beats) { to.sync = true; from.sync = false; updateSync(); }
+  setCtl(to.name + 'low', -1);
+  let wait = 0;
+  if (beats) {
+    const p = 60 / from.bpm, t = from.time(), bar = 4 * p;
+    let next = from.b0 + Math.ceil((t - from.b0) / bar + 1e-6) * bar;
+    wait = (next - t) / from.rate; if (wait < 0.25) wait += bar / from.rate;
+  }
+  am = { from, to, beats, startAt: ac.currentTime + wait, started: false, xf0: from === A ? 0 : 1,
+         dur: beats ? amBars * 4 * 60 / (from.bpm * from.rate) : 8, swapped: false };
+  setStatus(beats ? `Auto mix: ${from.name} → ${to.name} over ${amBars} bars, starting on the next bar` : `Auto mix: ${from.name} → ${to.name} (no BPM, 8 s crossfade)`);
+}
+function automixTick() {
+  if (!am) return;
+  const now = ac.currentTime;
+  if (!am.started) {
+    if (now < am.startAt - 0.01) return;
+    am.to.play(); if (am.beats) alignPhase(am.to); am.started = true; am.t0 = now;
+  }
+  if (grabs.size && [...grabs.values()].some(gr => gr.c.id === 'xf')) { automixEnd(false); setStatus('Auto mix stopped: crossfader taken over'); return; }
+  const f = Math.min(1, (now - am.t0) / am.dur), e = f * f * (3 - 2 * f);
+  setCtl('xf', am.xf0 + (1 - 2 * am.xf0) * e);
+  if (!am.swapped && f >= 0.5) { am.swapped = true; setCtl(am.to.name + 'low', 0); setCtl(am.from.name + 'low', -1); }
+  if (f >= 1) automixEnd(true);
+}
+function automixEnd(done) {
+  const a = am; am = null; if (!a) return;
+  if (done) { a.from.pause(); setCtl(a.from.name + 'low', 0); a.to.sync = false; setStatus(`Auto mix done: deck ${a.to.name} is live`); }
+  else { setCtl(a.to.name + 'low', 0); setCtl(a.from.name + 'low', 0); }
+}
 function updateSync() {
   for (const d of [decks.A, decks.B]) {
     if (!d.sync || d.jog || d.scr) continue;
@@ -584,12 +680,20 @@ function deckControls(k, mirrorX) {
   add({ id: k + 'tempo', type: 'vfader', x: X(0.31), y1: 0.355, y2: 0.64, label: 'TEMPO', min: -1, max: 1, def: 0, detent: true, invert: true, set: v => d.setRate(1 + v * d.range), fmt: v => (v >= 0 ? '+' : '') + (v * d.range * 100).toFixed(1) + '%' });
   add({ id: k + 'key', type: 'pad', x: X(0.31), y: 0.76, pw: 0.032, ph: 0.024, label: 'KEY LOCK', key: true, press: () => d.setKeyLock(!d.keylock) });
   add({ id: k + 'load', type: 'pad', x: X(0.405), y: 0.16, pw: 0.034, ph: 0.026, label: 'LOAD ' + k, plain: true, press: () => loadBrowsed(k) });
-  add({ id: k + 'cue', type: 'button', x: X(0.085), y: 0.76, r: 0.046, label: 'CUE', press: () => d.cueDown(), release: () => d.cueUp() });
+  add({ id: k + 'cue', type: 'button', x: X(0.085), y: 0.76, r: 0.046, label: 'CUE', press: () => d.cueDown(),
+    drag: (px, py, gr) => { const t = find(px, py); gr.over = t && t.id === k + 'play' ? t : null; },
+    release: gr => { if (gr && gr.over && d.cuePrev) { d.cuePrev = false; gr.over.flash = performance.now(); } else d.cueUp(); } });   // drop CUE on PLAY = keep playing
   add({ id: k + 'play', type: 'button', x: X(0.18), y: 0.76, r: 0.046, label: '▶', press: () => { d.playBtn(); if (d.playing && d.sync) alignPhase(d); } });
   for (let i = 0; i < 4; i++)
-    add({ id: k + 'hc' + i, type: 'pad', x: row([0.11, 0.17, 0.23, 0.29])[i], y: 0.885, pw: 0.026, ph: 0.026, small: true, label: String(i + 1), hc: i, press: () => d.hot(i), hold: () => { d.cues[i] = null; } });
+    add({ id: k + 'hc' + i, type: 'pad', x: row([0.08, 0.14, 0.20, 0.26])[i], y: 0.885, pw: 0.026, ph: 0.026, small: true, label: String(i + 1), hc: i,
+      press: gr => { if (d.padMode === 'fx') { gr.fx = i; gr.depth = 0.5; d.fxStart(i, 0.5); } else d.hot(i); },
+      drag: (px, py, gr) => { if (gr.fx == null) return; gr.depth = Math.max(0, Math.min(1, 0.5 + (gr.sy - py) / H * 2.5)); d.fxDepth(i, gr.depth); },
+      release: gr => { if (gr && gr.fx != null) d.fxStop(gr.fx); },
+      hold: () => { d.cues[i] = null; } });
+  add({ id: k + 'mode', type: 'pad', x: X(0.32), y: 0.885, pw: 0.024, ph: 0.026, label: 'FX', mode: true, press: () => { d.padMode = d.padMode === 'fx' ? 'cue' : 'fx'; } });
 }
 deckControls('A', false); deckControls('B', true);
+controls.push({ id: 'auto', type: 'pad', x: 0.5, y: 0.79, pw: 0.032, ph: 0.022, label: 'AUTO MIX', plain: true, color: '#7cff6b', automix: true, press: () => automixToggle() });
 controls.push({ id: 'brUp', type: 'pad', x: 0.475, y: 0.16, pw: 0.021, ph: 0.026, label: '▲', plain: true, color: '#c6cad8', repeat: true, press: () => browse(-1) });
 controls.push({ id: 'brDn', type: 'pad', x: 0.525, y: 0.16, pw: 0.021, ph: 0.026, label: '▼', plain: true, color: '#c6cad8', repeat: true, press: () => browse(1) });
 controls.push({ id: 'xf', type: 'hfader', x1: 0.435, x2: 0.565, y: 0.895, label: 'CROSSFADER', min: 0, max: 1, def: 0.5, value: 0.5, color: '#ffffff', set: v => { xfade = v; applyXfade(); }, fmt: v => v < 0.03 ? 'A' : v > 0.97 ? 'B' : 'A ' + Math.round((1 - v) * 100) + ' · B ' + Math.round(v * 100) });
@@ -611,7 +715,7 @@ function grabStart(key, px, py, ox = px, oy = py, dwell = null) {
   const c = find(px, py); if (!c) return null;
   if (c.type === 'button' || c.type === 'pad') {
     if (dwell && find(dwell.x, dwell.y) !== c) return null;
-    c.flash = performance.now(); c.press(); grabs.set(key, { c, button: true, t: performance.now(), fired: false }); return c; }
+    const gr = { c, button: true, t: performance.now(), fired: false, sx: ox, sy: oy }; grabs.set(key, gr); c.flash = gr.t; c.press(gr); return c; }
   if (c.id.endsWith('tempo')) decks[c.deck].sync = false;
   if (c.type === 'jog') c.start(px, py);
   const now = performance.now();
@@ -619,7 +723,8 @@ function grabStart(key, px, py, ox = px, oy = py, dwell = null) {
   grabs.set(key, { c, sx: ox, sy: oy, sv: c.value, t0: now }); return c;
 }
 function grabMove(key, px, py) {
-  const gr = grabs.get(key); if (!gr || gr.button) return;
+  const gr = grabs.get(key); if (!gr) return;
+  if (gr.button) { if (gr.c.drag) gr.c.drag(px, py, gr); return; }
   const c = gr.c; if (c.type === 'jog') { c.move((gr.sy - py) / H); return; }
   const span = c.max - c.min; let v;
   if (c.type === 'knob') v = gr.sv + (gr.sy - py) / (H * 0.32) * span;
@@ -631,7 +736,7 @@ function grabMove(key, px, py) {
 }
 const grabEnd = key => {
   const gr = grabs.get(key); if (!gr) return;
-  if (gr.c.release) gr.c.release();
+  if (gr.c.release) gr.c.release(gr);
   const c = gr.c, now = performance.now();
   if (!gr.button && c.def !== undefined) c.tapT = now - gr.t0 < 350 && Math.abs(c.value - gr.sv) < 0.03 * (c.max - c.min) ? now : 0;
   grabs.delete(key);
@@ -732,7 +837,7 @@ function hoverSet() {
   const s = new Set();
   for (const h of hands) if (!h.st.pinched) { const c = find(h.st.x, h.st.y); if (c) s.add(c); }
   if (mouse && !mouse.down) { const c = find(mouse.x, mouse.y); if (c) s.add(c); }
-  for (const gr of grabs.values()) s.add(gr.c);
+  for (const gr of grabs.values()) { s.add(gr.c); if (gr.over) s.add(gr.over); }
   return s;
 }
 const setFont = (size, weight) => { g.font = `${weight} ${Math.round(size)}px Heebo, system-ui, sans-serif`; };
@@ -834,12 +939,14 @@ function drawControl(c, hot) {
   } else if (c.type === 'pad') {
     const x = c.x * W, y = c.y * H, d = decks[c.deck], w = (c.pw || PW()) * W * 0.92, hh = (c.ph || PH()) * H * 0.92;
     const flash = now - (c.flash || 0) < 140;
-    const isHc = c.hc !== undefined, set = isHc && d.cues[c.hc] != null, on = c.plain ? false : c.pfl ? d.pfl : c.key ? d.keylock : !isHc && d.lpBeats === c.lp;
-    const dis = !isHc && !c.key && !c.plain && !c.pfl && !d.bpm, col = isHc ? CUECOL[c.hc] : c.color;
+    const fxMode = c.hc !== undefined && d.padMode === 'fx', isHc = c.hc !== undefined && !fxMode;
+    const held = fxMode && [...grabs.values()].some(gr => gr.c === c && gr.fx != null);
+    const set = isHc && d.cues[c.hc] != null, on = c.automix ? !!am : c.mode ? d.padMode === 'fx' : c.plain ? false : c.pfl ? d.pfl : c.key ? d.keylock : fxMode ? held : !isHc && d.lpBeats === c.lp;
+    const dis = !isHc && !fxMode && !c.key && !c.plain && !c.pfl && !c.mode && !d.bpm, col = fxMode ? FXCOL[c.hc] : isHc ? CUECOL[c.hc] : c.color;
     g.fillStyle = flash ? '#fff' : set || on ? col : hot ? '#2a2410' : '#151824';
     g.beginPath(); g.roundRect(x - w, y - hh, w * 2, hh * 2, 8 * DPR); g.fill();
     g.lineWidth = lw * (c.small ? 0.6 : 0.8); g.strokeStyle = hot ? '#ffd23f' : dis ? '#ffffff22' : col + (set || on ? '' : c.small ? '66' : '99'); g.stroke();
-    label(c.label, x, y + DPR, H * (c.key || c.pfl || (c.plain && c.label.length > 1) ? 0.019 : c.small ? 0.024 : 0.028), set || on || flash ? '#07080d' : dis ? '#ffffff44' : '#fff', 'center', 800);
+    label(fxMode ? FXN[c.hc] : c.mode ? (d.padMode === 'fx' ? 'CUES' : 'FX') : c.label, x, y + DPR, H * (fxMode ? 0.016 : c.key || c.pfl || c.mode || (c.plain && c.label.length > 1) ? 0.019 : c.small ? 0.024 : 0.028), set || on || flash ? '#07080d' : dis ? '#ffffff44' : '#fff', 'center', 800);
     for (const gr of grabs.values()) if (gr.c === c && set && !gr.fired) {
       const f = Math.min(1, (now - gr.t) / 900); if (f < 0.15) continue;
       g.strokeStyle = '#ff4d4d'; g.lineWidth = lw; g.beginPath(); g.moveTo(x - w, y + hh + 5 * DPR); g.lineTo(x - w + 2 * w * f, y + hh + 5 * DPR); g.stroke();
@@ -866,8 +973,9 @@ function drawHands() {
     g.lineWidth = 3 * DPR; g.strokeStyle = pinched ? '#ffd23f' : h.st.since ? '#ffd23f99' : '#fff';
     g.beginPath(); g.arc(x, y, (pinched ? 11 : 16) * DPR, 0, 7); g.stroke();
     if (pinched) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x, y, 6 * DPR, 0, 7); g.fill(); }
-    if (gr && !gr.button) {
-      const t = gr.c.label + ': ' + gr.c.fmt(gr.c.value);
+    if (gr && gr.over) { const cc = gr.c; g.strokeStyle = '#ffd23f'; g.setLineDash([6 * DPR, 6 * DPR]); g.lineWidth = 2 * DPR; g.beginPath(); g.moveTo(cc.x * W, cc.y * H); g.lineTo(x, y); g.stroke(); g.setLineDash([]); }
+    if (gr && (!gr.button || gr.fx != null)) {
+      const t = gr.button ? FXN[gr.fx] + ' ' + Math.round(gr.depth * 100) + '%' : gr.c.label + ': ' + gr.c.fmt(gr.c.value);
       setFont(H * 0.026, 700); const tw = g.measureText(t).width + 18 * DPR;
       const bx = Math.min(W - tw - 6, Math.max(6, x + 22 * DPR)), by = y - 22 * DPR - H * 0.02;
       g.fillStyle = '#07080dcc'; g.beginPath(); g.roundRect(bx, by, tw, H * 0.045, 8 * DPR); g.fill();
@@ -916,8 +1024,9 @@ function drawMixerLabels() {
     label(`${brIdx + 1}/${v.length}` + (e.bpm ? ` · ${e.bpm.toFixed(1)} BPM` : '') + (e.dur ? ` · ${fmtT(e.dur)}` : ''), bx + bw / 2, by + bh * 0.74, H * 0.019, m, 'center', 600);
   } else label('Library is empty: choose a folder below', bx + bw / 2, by + bh / 2, H * 0.02, m, 'center', 600);
   for (const [t, y] of [['HI', 0.25], ['MID', 0.35], ['LOW', 0.45], ['FILTER', 0.55]]) label(t, 0.5 * W, y * H, s, m, 'center', 700);
-  label('PHONES', 0.5 * W, 0.655 * H, s * 0.85, m, 'center', 700); label('VOL', 0.5 * W, 0.79 * H, s, m, 'center', 700);
-  for (const [x, k] of [[0.157, 'A'], [0.843, 'B']]) { label('LOOP', x * W, 0.205 * H, s * 0.9, m, 'center', 700); label('HOT CUE', (k === 'A' ? 0.2 : 0.8) * W, 0.837 * H, s * 0.9, m, 'center', 700); }
+  label('PHONES', 0.5 * W, 0.655 * H, s * 0.85, m, 'center', 700);
+  if (am) { const f = am.started ? Math.min(1, (ac.currentTime - am.t0) / am.dur) : 0; g.fillStyle = '#7cff6b'; g.fillRect(0.468 * W, 0.822 * H, 0.064 * W * f, 3 * DPR); label(am.started ? `${am.from.name} → ${am.to.name}` : 'next bar…', 0.5 * W, 0.845 * H, s * 0.8, '#7cff6b', 'center', 700); }
+  for (const [x, k] of [[0.157, 'A'], [0.843, 'B']]) { label('LOOP', x * W, 0.205 * H, s * 0.9, m, 'center', 700); label(decks[k].padMode === 'fx' ? 'PAD FX · hold, move up/down for amount' : 'HOT CUE', (k === 'A' ? 0.2 : 0.8) * W, 0.837 * H, s * 0.9, m, 'center', 700); }
 }
 const wf = document.getElementById('wf'), wg = wf.getContext('2d');
 function drawStrip() {
@@ -960,9 +1069,9 @@ function frame() {
     processHands(landmarker.detectForVideo(grabFrame().el, t0));
     infer = infer * 0.9 + (performance.now() - t0) * 0.1; frames++;
   }
-  if (ac) updateSync();
+  if (ac) { updateSync(); automixTick(); }
   for (const gr of grabs.values()) if (gr.button && gr.c.repeat && performance.now() - gr.t > 420 && performance.now() - (gr.rep || 0) > 110) { gr.rep = performance.now(); gr.c.press(); gr.c.flash = gr.rep; }
-  for (const gr of grabs.values()) if (gr.button && gr.c.hold && !gr.fired && decks[gr.c.deck].cues[gr.c.hc] != null && performance.now() - gr.t > 900) { gr.fired = true; gr.c.hold(); gr.c.flash = performance.now(); }
+  for (const gr of grabs.values()) if (gr.button && gr.c.hold && !gr.fired && decks[gr.c.deck].padMode !== 'fx' && decks[gr.c.deck].cues[gr.c.hc] != null && performance.now() - gr.t > 900) { gr.fired = true; gr.c.hold(); gr.c.flash = performance.now(); }
   const now = performance.now();
   if (now - lastT > 1000) { fps = frames * 1000 / (now - lastT); frames = 0; lastT = now; if (landmarker && now > statusHold) statusEl.textContent = (`Hand tracking: ${fps.toFixed(0)} fps · ${infer.toFixed(0)} ms per frame · hands in view: ${hands.length}`); }
   g.clearRect(0, 0, W, H);
@@ -1224,6 +1333,7 @@ $('hpMix').addEventListener('input', e => setHpMix(+e.target.value));
 $('hpVol').addEventListener('input', e => { if (hp.out) hp.out.gain.value = +e.target.value; });
 $('spkDelay').addEventListener('input', e => { $('spkD').textContent = e.target.value + 'ms'; if (spk) spk.delayTime.setTargetAtTime(+e.target.value / 1000, ac.currentTime, 0.02); });
 navigator.mediaDevices?.addEventListener?.('devicechange', () => { if (ac) listOutputs(); });
+$('amBars').addEventListener('change', e => { amBars = +e.target.value; });
 $('fs').addEventListener('click', async () => {
   try { if (document.fullscreenElement) await document.exitFullscreen(); else await $('play').requestFullscreen(); } catch (e) { setStatus('Fullscreen is not available here'); }
 });
