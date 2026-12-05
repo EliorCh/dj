@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DJ Cam · Phone camera</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080d;--panel:#11131c;--ink:#eef0f6;--dim:#8a90a6;--a:#21d4fd;--b:#ff3d8b;--hot:#ffd23f;--ok:#7cff6b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif}
+body{display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+h1{margin:4px 0 2px;font-size:24px;font-weight:800}h1 span{color:var(--a)}h1 b{color:var(--b)}
+#st{font-size:16px;font-weight:600;color:var(--hot);margin:0 0 10px}
+#st.ok{color:var(--ok)}#st.err{color:#ff6b6b}
+.view{position:relative;flex:1;min-height:200px;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #222634}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#info{position:absolute;left:10px;bottom:10px;background:#07080dcc;border-radius:8px;padding:4px 10px;font-size:13px;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+select,button{font:600 16px Heebo,sans-serif;border:0;border-radius:10px;padding:10px 14px;min-height:48px;color:var(--ink);background:var(--panel);box-shadow:inset 0 0 0 1px #2a2f40}
+select{flex:1}
+#go{width:100%;font-size:20px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;box-shadow:none}
+p.note{color:var(--dim);font-size:14px;margin:10px 0 0}
+</style>
+</head>
+<body>
+<h1><span>DJ</span> <b>Cam</b> phone camera</h1>
+<p id="st">Tap "Start" to stream to the computer</p>
+<div class="view"><video id="v" playsinline muted autoplay></video><div id="info"></div></div>
+<div class="row" id="ctl" hidden>
+  <select id="lens" aria-label="Lens"></select>
+</div>
+<div class="row"><button id="go">Start</button></div>
+<p class="note">Keep this page open and the screen on. If the screen locks, streaming stops and resumes on its own when you come back.</p>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+{
+const $ = s => document.getElementById(s), v = $('v'), st = $('st');
+const say = (t, cls = '') => { st.textContent = t; st.className = cls; };
+let macId = location.hash.slice(1);
+try { if (macId) localStorage.setItem('djcam-mac', macId); else macId = localStorage.getItem('djcam-mac') || ''; } catch (e) {}
+if (!macId) say('No pairing code. Scan the QR code shown on the computer.', 'err');
+
+let stream = null, peer = null, call = null, retryT = null, wake = null;
+const ULTRA = /ultra|אולטרה|רחבה במיוחד|0[.,]5/i;
+
+async function cams() { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); }
+async function open(deviceId) {
+  const video = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } };
+  if (deviceId) video.deviceId = { exact: deviceId }; else video.facingMode = { ideal: 'environment' };
+  const s = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = s; v.srcObject = s; await v.play().catch(() => {});
+  const t = s.getVideoTracks()[0]; try { t.contentHint = 'motion'; } catch (e) {}
+  if (call && call.peerConnection) {
+    const snd = call.peerConnection.getSenders().find(x => x.track && x.track.kind === 'video');
+    if (snd) await snd.replaceTrack(t);
+  }
+  showInfo();
+  return t;
+}
+function showInfo() {
+  const t = stream && stream.getVideoTracks()[0]; if (!t) return;
+  const s = t.getSettings();
+  $('info').textContent = `${t.label} · ${s.width}×${s.height} · ${Math.round(s.frameRate || 0)}fps`;
+}
+async function fillLenses(curLabel) {
+  const list = await cams();
+  $('lens').innerHTML = list.map((c, i) => `<option value="${c.deviceId}">${(c.label || 'Camera ' + (i + 1)).replace(/[<&]/g, '')}</option>`).join('');
+  const cur = list.find(c => c.label === curLabel); if (cur) $('lens').value = cur.deviceId;
+  $('ctl').hidden = false;
+}
+async function keepAwake() {
+  try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (stream && !stream.getVideoTracks()[0].readyState.startsWith('live')) open($('lens').value); } });
+
+function connect() {
+  clearTimeout(retryT);
+  if (!macId || !stream) return;
+  if (peer) { try { peer.destroy(); } catch (e) {} }
+  say('Connecting to the computer…');
+  peer = new Peer();
+  peer.on('open', () => {
+    call = peer.call(macId, stream, { metadata: { lens: stream.getVideoTracks()[0].label } });
+    if (!call) { retry('Computer not available'); return; }
+    const pc = call.peerConnection;
+    pc.addEventListener('connectionstatechange', () => {
+      if (pc.connectionState === 'connected') {
+        say('Connected and streaming ✓', 'ok');
+        const snd = pc.getSenders().find(x => x.track && x.track.kind === 'video');
+        if (snd) { const prm = snd.getParameters(); prm.encodings = prm.encodings && prm.encodings.length ? prm.encodings : [{}]; prm.encodings[0].maxBitrate = 5000000; prm.degradationPreference = 'maintain-framerate'; snd.setParameters(prm).catch(() => {}); }
+      }
+      if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') retry('Connection dropped');
+    });
+    call.on('close', () => retry('Connection closed'));
+    call.on('error', () => retry('Connection error'));
+  });
+  peer.on('error', e => retry(e.type === 'peer-unavailable' ? 'The computer isn\'t listening. Open the controller there and click "Start"' : 'Error: ' + e.type));
+}
+function retry(why) { say(why + ' · retrying in 3 s…', 'err'); clearTimeout(retryT); retryT = setTimeout(connect, 3000); }
+
+$('go').addEventListener('click', async () => {
+  $('go').disabled = true; keepAwake();
+  try {
+    let t = await open();
+    const ultra = (await cams()).find(c => ULTRA.test(c.label));
+    if (ultra && t.label !== ultra.label) t = await open(ultra.deviceId);
+    await fillLenses(t.label);
+    $('go').textContent = 'Reconnect'; $('go').disabled = false;
+    connect();
+  } catch (e) { say('No camera access (' + e.name + '). Allow the camera for Safari.', 'err'); $('go').disabled = false; }
+});
+$('lens').addEventListener('change', async e => { try { await open(e.target.value); } catch (err) { say('Could not open that lens', 'err'); } });
+}
+</script>
+</body>
+</html>
