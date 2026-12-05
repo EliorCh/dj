@@ -261,7 +261,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
 
   <section class="help">
     <div><h3>Pinch = grab</h3><p>Touch your thumb to your index finger over a control. While the pinch is held, the control is locked to your hand and follows it. Open your fingers to let go. Buttons only fire if your hand rested on them for a moment before the pinch, and pinches shorter than 0.07 s are ignored. "Calibrate pinch" learns your hand's range.</p></div>
-    <div><h3>How each control moves</h3><ul><li>Vertical faders (volume, tempo): up and down</li><li>Knobs (EQ, filter): also up and down</li><li>Crossfader: left and right</li><li>▶, CUE, SYNC, hot cues and loops: a short pinch</li><li>Jog, centre of the platter: pinch stops the track like a hand on vinyl, moving up and down scratches, letting go keeps playing</li><li>Deck overview waveform (NEEDLE SEARCH): pinch to jump there, keep the pinch and move to run through the track</li><li>TEMPO ± under the tempo fader: switch the range between ±8, ±16 and ±50%</li><li>Jog, outer ring: while playing it briefly speeds up or slows down to line up beats; when stopped it moves through the track</li></ul></div>
+    <div><h3>How each control moves</h3><ul><li>Vertical faders (volume, tempo): up and down</li><li>Knobs (EQ, filter): also up and down</li><li>Crossfader: left and right</li><li>▶, CUE, SYNC, hot cues and loops: a short pinch</li><li>Jog, centre of the platter: pinch stops the track like a hand on vinyl, moving up and down scratches, letting go keeps playing</li><li>Deck overview waveform (NEEDLE SEARCH): pinch to jump there, keep the pinch and move to run through the track</li><li>½ GRID next to the BPM: if the beat lines in the waveform sit between the kicks (common with a loud off-beat bass), this moves the grid by half a beat so SYNC and loops land on the kicks</li><li>TEMPO ± under the tempo fader: switch the range between ±8, ±16 and ±50%</li><li>Jog, outer ring: while playing it briefly speeds up or slows down to line up beats; when stopped it moves through the track</li></ul></div>
     <div><h3>Hot cues and loops</h3><p>Pinching an empty hot cue saves the current position, snapped to the nearest beat. Pinching a saved hot cue jumps to it and starts playing. Holding a pinch for a second deletes it. The loop buttons lock a loop starting on the current beat (short loops start on the current half or quarter beat, and every wrap gets a tiny fade so they don't click). Pinch the same size again to release it, or another size to change the length. ◀ and ▶ under them halve or double all four numbers (from 1/32 up to 32 beats); the range in between shows what the pads hold. Loops need the track's BPM to be known.</p></div>
     <div><h3>Pad FX and auto mix</h3><p>The small FX button next to the hot cues switches the pads to ECHO, REVERB, FLANGER and ROLL. An effect runs while you hold the pinch; move your hand up or down to change the amount (for ROLL, the loop length). Echo and reverb tails ring out after you let go, and ROLL resumes where the track would have been. AUTO MIX in the mixer beat-syncs the next deck, starts it from its cue on the next 4-bar phrase, raises its volume fader over the first half of the chosen number of bars, closes the old track's fader over the second half, hands the bass over gradually in the middle and sweeps a high-pass filter on the outgoing track; afterwards the new track eases back to its own tempo. The crossfader stays in the centre. Auto DJ (Mixing panel) does this by itself before each track's last section and loads the next track from your library. Press it again, or grab a volume fader or the crossfader, to stop.</p></div>
     <div><h3>KEY LOCK</h3><p>When it's on, changing the tempo doesn't change the pitch, so vocals don't turn into chipmunks. Big tempo changes add a slight chorus colour and about 25 ms of latency.</p></div>
@@ -621,8 +621,9 @@ async function analyze(buf) {
   const sr = buf.sampleRate, len = Math.min(buf.length, Math.floor(sr * 150));
   const o = new OfflineAudioContext(1, len, sr);
   const s = o.createBufferSource(); s.buffer = buf;
-  const lp = o.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 150; lp.Q.value = 0.7;
-  s.connect(lp); lp.connect(o.destination); s.start(0);
+  const lp = o.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 100; lp.Q.value = 0.7;
+  const lp2 = o.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 100; lp2.Q.value = 0.7;   // kick range only
+  s.connect(lp); lp.connect(lp2); lp2.connect(o.destination); s.start(0);
   const x = (await o.startRendering()).getChannelData(0);
   const hop = 256, fps = sr / hop, n = Math.floor(x.length / hop);
   const env = new Float32Array(n), on = new Float32Array(n);
@@ -731,23 +732,25 @@ function syncParams(d) {
   const target = o.bpm * o.rate, m = Math.pow(2, Math.round(Math.log2(target / d.bpm)));
   return { m, rate: Math.max(0.5, Math.min(1.5, target / (d.bpm * m))) };
 }
+const PS_LAT = 0.025;                     // average delay of the key-lock pitch shifter (half its 50 ms window)
+const heardT = d => d.time() - (d.keylock && d.ps ? PS_LAT * d.rate : 0);
 function alignPhase(d) {
   const o = other(d), sp = syncParams(d);
   if (!sp || !o.playing || !d.buffer) return;
   const pd = 60 / (d.bpm * sp.m), po = 60 / o.bpm;
-  const fo = (((o.time() - o.b0) / po) % 1 + 1) % 1, fd = (((d.time() - d.b0) / pd) % 1 + 1) % 1;
+  const fo = (((heardT(o) - o.b0) / po) % 1 + 1) % 1, fd = (((heardT(d) - d.b0) / pd) % 1 + 1) % 1;
   let delta = fo - fd; if (delta > 0.5) delta -= 1; if (delta < -0.5) delta += 1;
   if (Math.abs(delta) > 0.005) d.seek(d.time() + delta * pd);
 }
 /* AUTO MIX: beat-aware transition. Sync the incoming deck, start it from its cue on the next bar of the outgoing deck,
    move the crossfader over N bars and swap the bass in the middle. Without BPM: a plain timed crossfade. */
-let am = null, amBars = 8, blend = null, autoDJ = false, autoIdx = -1;
+let amKL = null, am = null, amBars = 8, blend = null, autoDJ = false, autoIdx = -1;
 function blendTick() {                     // after a mix: the new track eases back to its own tempo
   if (!blend || am) return;
   const b = blend, f = Math.min(1, (ac.currentTime - b.t0) / b.dur), r = b.r0 + (1 - b.r0) * f * f * (3 - 2 * f);
   if (b.d.sync || b.d.jog || b.d.scr) { blend = null; return; }
   b.d.setRate(r); const tc = ctl(b.d.name + 'tempo'); tc.value = Math.max(-1, Math.min(1, (r - 1) / b.d.range));
-  if (f >= 1) blend = null;
+  if (f >= 1) { blend = null; if (amKL && amKL.d === b.d && !amKL.prev) b.d.setKeyLock(false); amKL = null; }
 }
 // Auto DJ: mix automatically before the playing track's last section and load the next library track on the free deck
 function autoDJTick() {
@@ -781,7 +784,7 @@ function automixToggle() {
     const target = from.bpm * from.rate, m = Math.pow(2, Math.round(Math.log2(target / to.bpm)));
     if (Math.abs(target / (to.bpm * m) - 1) > 0.12) beats = false;
   }
-  if (beats) { to.sync = true; from.sync = false; updateSync(); }
+  if (beats) { amKL = { d: to, prev: to.keylock }; if (!to.keylock) to.setKeyLock(true); to.sync = true; from.sync = false; updateSync(); }
   const vIn = ctl(to.name + 'vol').value, vOut = ctl(from.name + 'vol').value;
   setCtl('xf', 0.5);                       // crossfader stays in the centre; the channel faders do the work
   setCtl(to.name + 'low', -1); setCtl(to.name + 'vol', 0);
@@ -820,6 +823,7 @@ function automixEnd(done) {
   if (done) {
     a.from.pause(); setCtl(a.from.name + 'low', 0); setCtl(a.to.name + 'low', 0); setCtl(a.to.name + 'vol', a.inVol); setCtl(a.from.name + 'vol', a.outVol);
     a.to.sync = false;
+    if (!(a.beats && Math.abs(a.to.rate - 1) > 0.002) && amKL && amKL.d === a.to && !amKL.prev) { a.to.setKeyLock(false); amKL = null; }
     if (a.beats && Math.abs(a.to.rate - 1) > 0.002) blend = { d: a.to, r0: a.to.rate, t0: ac.currentTime, dur: 16 * 60 / (a.to.bpm * a.to.rate) };   // glide back to its own tempo over 4 bars
     setStatus(`Auto mix done: deck ${a.to.name} is live`);
     if (autoDJ) setTimeout(() => autoDJNext(a.from), 400);
@@ -834,9 +838,9 @@ function updateSync() {
     let r = sp.rate; const o = other(d);
     if (d.playing && o.playing && d.bpm && o.bpm && !o.scr) {
       const pd = 60 / (d.bpm * sp.m), po = 60 / o.bpm;
-      const fo = (((o.time() - o.b0) / po) % 1 + 1) % 1, fd = (((d.time() - d.b0) / pd) % 1 + 1) % 1;
+      const fo = (((heardT(o) - o.b0) / po) % 1 + 1) % 1, fd = (((heardT(d) - d.b0) / pd) % 1 + 1) % 1;
       let delta = fo - fd; if (delta > 0.5) delta -= 1; if (delta < -0.5) delta += 1;
-      d.phaseErr = delta;
+      d.phaseErr = delta; d.phaseMs = delta * pd / d.rate * 1000;
       if (Math.abs(delta) > 0.25) { alignPhase(d); continue; }
       r *= 1 + Math.max(-0.01, Math.min(0.01, delta * 0.08));
     }
@@ -883,6 +887,13 @@ function deckControls(k, mirrorX) {
       const c = controls.find(q => q.id === k + 'needle'), now = performance.now(); if (!d.buffer || (!force && now - c.lastSeek < 70)) return;
       c.lastSeek = now; const f = Math.max(0, Math.min(1, (px - c.x1 * W) / ((c.x2 - c.x1) * W))); d.seek(f * d.dur()); c.at = f;
     }, fmt: () => '' });
+  // ½ GRID: move the beat grid by half a beat when the analysis locked onto an off-beat bass instead of the kick
+  add({ id: k + 'grid', type: 'pad', x: X(0.215), y: 0.158, pw: 0.03, ph: 0.018, label: '½ GRID', plain: true, color: d.color, press: () => {
+    if (!d.bpm) return; const p = 60 / d.bpm; d.b0 = (d.b0 + p / 2) % p;
+    const e = lib.find(q => q.name === d.title); if (e) e.b0 = d.b0;
+    if (d.sync && other(d).playing) alignPhase(d);
+    setStatus(`Deck ${k}: beat grid moved half a beat. The beat lines should now sit on the kicks.`);
+  } });
   add({ id: k + 'trange', type: 'pad', x: X(0.31), y: 0.70, pw: 0.032, ph: 0.02, label: 'RANGE', trange: true, plain: true, color: d.color, press: () => {
     const R3 = [0.08, 0.16, 0.5], nr = R3[(R3.indexOf(d.range) + 1) % 3] || 0.08, tc = controls.find(q => q.id === k + 'tempo');
     d.range = nr; tc.value = Math.max(-1, Math.min(1, (d.rate - 1) / nr)); setStatus(`Deck ${k} tempo range ±${Math.round(nr * 100)}%`);
@@ -932,14 +943,19 @@ function grabStart(key, px, py, ox = px, oy = py, dwell = null) {
   if (c.type === 'needle') { c.seekTo(px, true); grabs.set(key, { c, sx: ox, sy: oy, sv: 0, t0: performance.now(), needle: true }); return c; }
   const now = performance.now();
   const dtOk = key.startsWith('m') || dblReset;
-  if (dtOk && c.def !== undefined && c.tapT && c.tapKey === key && now - c.tapT < 300) { c.value = c.def; c.set(c.def); c.tapT = 0; c.flash = now; setStatus(c.label + ' reset'); }
-  grabs.set(key, { c, sx: ox, sy: oy, sv: c.value, t0: now }); return c;
+  const hand = !key.startsWith('m');
+  if (dtOk && c.def !== undefined && c.tapT && c.tapKey === key && now - c.tapT < (hand ? 550 : 350)) {
+    c.value = c.def; c.set(c.def); c.tapT = 0; c.flash = now; setStatus(c.label + ' reset');
+    if (c.id.endsWith('tempo')) decks[c.deck].sync = false;
+  }
+  grabs.set(key, { c, sx: ox, sy: oy, sv: c.value, t0: now, mv: 0 }); return c;
 }
 function grabMove(key, px, py) {
   const gr = grabs.get(key); if (!gr) return;
   if (gr.button) { if (gr.c.drag) gr.c.drag(px, py, gr); return; }
   const c = gr.c; if (c.type === 'jog') { c.move((gr.sy - py) / H); return; }
   if (c.type === 'needle') { c.seekTo(px); return; }
+  gr.mv = Math.max(gr.mv || 0, Math.hypot(px - gr.sx, py - gr.sy));
   const span = c.max - c.min; let v;
   if (c.type === 'knob') v = gr.sv + (gr.sy - py) / (H * 0.32) * span;
   else if (c.type === 'vfader') v = gr.sv + (c.invert ? -1 : 1) * (gr.sy - py) / ((c.y2 - c.y1) * H) * span;
@@ -952,7 +968,12 @@ const grabEnd = key => {
   const gr = grabs.get(key); if (!gr) return;
   if (gr.c.release) gr.c.release(gr);
   const c = gr.c, now = performance.now();
-  if (!gr.button && c.def !== undefined) { c.tapT = now - gr.t0 < 250 && Math.abs(c.value - gr.sv) < 0.01 * (c.max - c.min) ? now : 0; c.tapKey = key; }
+  if (!gr.button && c.def !== undefined) {
+    // a "tap" = a short pinch where the hand stays put on screen (finger settling may still nudge the value a little)
+    const hand = !key.startsWith('m'), quick = now - gr.t0 < (hand ? 420 : 280), still = (gr.mv || 0) < H * (hand ? 0.035 : 0.01);
+    c.tapT = quick && still ? now : 0; c.tapKey = key;
+    if (c.tapT && hand) { c.value = gr.sv; c.set(gr.sv); }      // undo the tiny nudge a tap may have caused
+  }
   grabs.delete(key);
 };
 
@@ -1310,7 +1331,7 @@ function drawControl(c, hot) {
     g.fillStyle = flash ? '#fff' : set || on ? col : hot ? '#2a2410' : '#151824';
     g.beginPath(); g.roundRect(x - w, y - hh, w * 2, hh * 2, 8 * DPR); g.fill();
     g.lineWidth = lw * (c.small ? 0.6 : 0.8); g.strokeStyle = hot ? '#ffd23f' : dis ? '#ffffff22' : col + (set || on ? '' : c.small ? '66' : '99'); g.stroke();
-    label(c.trange ? 'TEMPO ±' + Math.round(d.range * 100) : c.lpBase ? shortBeats(c.lpBase * d.loopBank) : fxMode ? FXN[c.hc] : c.mode ? (d.padMode === 'fx' ? 'CUES' : 'FX') : c.label, x, y + DPR, H * (c.lpBase && c.lpBase * d.loopBank < 1 ? 0.022 : fxMode ? 0.016 : c.key || c.pfl || c.mode || (c.plain && c.label.length > 1) ? 0.019 : c.small ? 0.024 : 0.028), set || on || flash ? '#07080d' : dis ? '#ffffff44' : '#fff', 'center', 800);
+    label(c.trange ? 'TEMPO ±' + Math.round(d.range * 100) : c.lpBase ? shortBeats(c.lpBase * d.loopBank) : fxMode ? FXN[c.hc] : c.mode ? (d.padMode === 'fx' ? 'CUES' : 'FX') : c.label, x, y + DPR, H * (c.lpBase && c.lpBase * d.loopBank < 1 ? 0.022 : fxMode ? 0.016 : c.id.endsWith('grid') ? 0.015 : c.key || c.pfl || c.mode || (c.plain && c.label.length > 1) ? 0.019 : c.small ? 0.024 : 0.028), set || on || flash ? '#07080d' : dis ? '#ffffff44' : '#fff', 'center', 800);
     for (const gr of grabs.values()) if (gr.c === c && set && !gr.fired) {
       const f = Math.min(1, (now - gr.t) / 900); if (f < 0.15) continue;
       g.strokeStyle = '#ff4d4d'; g.lineWidth = lw; g.beginPath(); g.moveTo(x - w, y + hh + 5 * DPR); g.lineTo(x - w + 2 * w * f, y + hh + 5 * DPR); g.stroke();
@@ -1321,6 +1342,7 @@ function drawControl(c, hot) {
     const flash = now - (c.flash || 0) < 160;
     g.fillStyle = flash ? '#ffffff' : lit ? c.color : (hot ? '#2a2410' : '#151824'); g.beginPath(); g.arc(x, y, r * 0.95, 0, Math.PI * 2); g.fill();
     g.lineWidth = lw; g.strokeStyle = accent; g.stroke();
+    if (kind === 'sync' && d.sync && d.playing && other(d).playing && d.phaseMs != null) { const ms = Math.round(d.phaseMs); label((ms >= 0 ? '+' : '') + ms + ' ms', x, y + r * 1.45, H * 0.018, Math.abs(ms) <= 10 ? '#7cff6b' : '#ffd23f', 'center', 700); }
     label(kind === 'play' && d.playing ? '❚❚' : c.label, x, y + DPR, H * (kind === 'play' ? 0.042 : kind === 'cue' ? 0.03 : 0.024), lit || flash ? '#07080d' : '#fff', 'center', 800);
   }
 }
@@ -1954,7 +1976,7 @@ $('autodj').addEventListener('click', e => {
 $('acue').addEventListener('click', e => { autoCue = !autoCue; e.target.classList.toggle('on', autoCue); });
 $('reset').addEventListener('click', () => controls.forEach(c => { if (c.def !== undefined) { c.value = c.def; if (ac) c.set(c.def); } }));
 
-window.__dj = { decks, analyze, makeLoop, controls, hp, getPhone: () => phoneCall, getLink: () => link, setLM: l => { landmarker = l; }, getCalib: () => calib, getRun: () => calibRun, grabs };
+window.__dj = { decks, analyze, makeLoop, controls, hp, getPhone: () => phoneCall, getLink: () => link, getLib: () => lib, setLM: l => { landmarker = l; }, getCalib: () => calib, getRun: () => calibRun, grabs };
 }
 </script>
 </body>
