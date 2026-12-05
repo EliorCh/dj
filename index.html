@@ -80,7 +80,12 @@ button.on{box-shadow:inset 0 0 0 2px var(--hot);color:var(--hot)}
 #go{font-size:20px;padding:14px 34px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;box-shadow:none}
 .bar{width:100%;margin:12px auto;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
 .grp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.bar.audio{background:var(--panel);border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px #1d2130}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin:10px 0}
+.pcard{background:var(--panel);border-radius:14px;padding:10px 14px 12px;box-shadow:inset 0 0 0 1px #1d2130;display:flex;flex-direction:column;gap:8px}
+.pcard h4{margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+#audioCard{grid-column:span 2}@media(max-width:700px){#audioCard{grid-column:auto}}
+@media(min-width:1250px){.panels{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr)}#audioCard{grid-column:auto;order:4}}
+header{align-items:center}#status{flex:1;text-align:right}.hbtn{display:flex;gap:8px}.hbtn button{min-height:38px;padding:6px 14px}
 .sel,.rng{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--dim);font-weight:600}
 .sel select{max-width:260px}
 .rng input{accent-color:var(--a);width:120px;min-height:32px}
@@ -119,29 +124,29 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
   <div class="sbox">
     <div class="shead"><h2 id="setupT"><span>DJ</span> <b>Cam</b> Controller · setup</h2></div>
     <ol class="steps" id="steps">
-      <li><button data-s="0"><i>1</i>Music</button></li>
-      <li><button data-s="1"><i>2</i>Camera</button></li>
-      <li><button data-s="2"><i>3</i>Sound</button></li>
+      <li><button data-s="0"><i>1</i>Sound</button></li>
+      <li><button data-s="1"><i>2</i>Music</button></li>
+      <li><button data-s="2"><i>3</i>Camera</button></li>
       <li><button data-s="3"><i>4</i>How to play</button></li>
     </ol>
     <p id="sStatus" class="sline" aria-live="polite"></p>
     <div class="sgrid">
-      <section class="scard"><h3><i>1</i>Music</h3>
+      <section class="scard"><h3><i>1</i>Sound</h3>
+        <p>Speakers play the mix. For headphone cueing pick AirPods (click "Find outputs" first, Chrome only lists them after a one-time microphone permission) or use Split Cue on one pair.</p>
+        <div id="sAudioSlot"></div>
+      </section>
+      <section class="scard"><h3><i>2</i>Music</h3>
         <p>Pick a folder or a few tracks. BPM and waveforms are analysed on this computer; nothing is uploaded. Skip this to start with two demo loops.</p>
         <div class="grp"><label class="file">Choose folder<input type="file" id="sdir" webkitdirectory multiple></label><label class="file">Single files<input type="file" id="sfiles" accept="audio/*" multiple></label></div>
         <p class="sstat" id="sMusic">No tracks yet · demo loops will be loaded</p>
       </section>
-      <section class="scard"><h3><i>2</i>Camera</h3>
+      <section class="scard"><h3><i>3</i>Camera</h3>
         <p>Use this Mac's camera, an iPhone over Continuity Camera (Chrome), or any phone over Wi-Fi with a QR code.</p>
         <div class="grp" id="sCamSlot"><button id="sCamAllow">Allow camera</button><button id="sQR">Phone via QR</button></div>
         <p class="sstat off" id="sCam">No camera connected yet</p>
         <p class="sstat off" id="sHT">Hand tracking: loading…</p>
         <div class="grp"><button id="sCalBtn" disabled>Calibrate pinch</button><button id="sAreaBtn" disabled>Mark play area (draw it with a pinch)</button><button id="sArea" class="ghostlink">…or drag corners with the mouse</button></div>
         <canvas id="sPrev" hidden aria-label="Camera preview"></canvas>
-      </section>
-      <section class="scard"><h3><i>3</i>Sound</h3>
-        <p>Speakers play the mix. For headphone cueing pick AirPods (click "Find outputs" first, Chrome only lists them after a one-time microphone permission) or use Split Cue on one pair.</p>
-        <div id="sAudioSlot"></div>
       </section>
       <section class="scard"><h3><i>4</i>How to play</h3>
         <ul>
@@ -173,6 +178,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
 <header>
   <h1><span>DJ</span> <b>Cam</b> Controller</h1>
   <div id="status">Waiting to start</div>
+  <div class="hbtn"><button id="setupBtn">Setup &amp; help</button><button id="fs">Fullscreen</button></div>
 </header>
 
 <div class="wrap">
@@ -185,28 +191,34 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
   </div>
   </div>
 
-  <div class="bar">
-    <div class="grp">
-      <select id="cam" aria-label="Camera"><option>Camera</option></select>
-      <button id="camref" title="Refresh camera list">↻</button>
-      <button id="desk" title="Pick the Desk View window in the share dialog">Desk View (top-down)</button>
-      <button id="mirror" class="on">Mirror</button>
-      <button id="rot">Rotate: 0°</button>
-      <button id="areaBtn">Play area</button>
-      <button id="areaFine">Fine-tune corners</button>
-      <button id="phone">Phone as camera (QR)</button>
-    </div>
-    <div class="grp">
-      <button id="calib">Calibrate pinch</button>
-      <button id="view">View: full video</button>
-      <button id="skel" class="on">Hand skeleton</button>
-      <button id="acue" class="on">Auto Cue</button>
-      <button id="reset">Reset controls</button>
-      <button id="dbl">Double-pinch reset: on</button>
-      <label class="sel">Auto mix <select id="amBars"><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option></select></label>
-      <button id="fs">Fullscreen</button>
-      <button id="setupBtn">Setup &amp; help</button>
-    </div>
+  <div class="panels">
+    <section class="pcard"><h4>Camera</h4>
+      <div class="grp"><select id="cam" aria-label="Camera"><option>Camera</option></select><button id="camref" title="Refresh camera list">↻</button><button id="phone">Phone (QR)</button><button id="desk" title="Pick the Desk View window in the share dialog">Desk View</button></div>
+      <div class="grp"><button id="mirror" class="on">Mirror</button><button id="rot">Rotate: 0°</button></div>
+      <div class="grp"><button id="areaBtn">Play area</button><button id="areaFine">Fine-tune corners</button></div>
+    </section>
+    <section class="pcard"><h4>Hands</h4>
+      <div class="grp"><button id="calib">Calibrate pinch</button><button id="dbl">Double-pinch reset: on</button></div>
+      <div class="grp"><button id="view">View: full video</button><button id="skel" class="on">Hand skeleton</button></div>
+    </section>
+    <section class="pcard" id="audioCard"><h4>Sound</h4>
+      <div class="grp" id="audioCtl">
+        <label class="sel">Speakers / mix <select id="outMain"><option value="">Default</option></select></label>
+        <label class="sel">Headphones (CUE) <select id="outHp"><option value="">Off</option></select></label>
+        <button id="findOut">Find outputs (AirPods)</button>
+        <button id="hpTest">Test headphones</button>
+      </div>
+      <div class="grp">
+        <label class="rng">CUE <input type="range" id="hpMix" min="0" max="1" step="0.01" value="0.5" aria-label="Headphone cue / mix balance"> MIX</label>
+        <label class="rng">Headphone level <input type="range" id="hpVol" min="0" max="1.5" step="0.01" value="0.9"></label>
+        <label class="rng">Speaker delay <input type="range" id="spkDelay" min="0" max="400" step="10" value="0"><output id="spkD">0ms</output></label>
+      </div>
+      <p class="hpnote" id="hpnote">AirPods lag by about 0.2 s. To hear the speakers in sync with them, raise "Speaker delay".</p>
+    </section>
+    <section class="pcard"><h4>Mixing</h4>
+      <div class="grp"><button id="acue" class="on">Auto Cue</button><label class="sel">Auto mix length <select id="amBars"><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option></select></label></div>
+      <div class="grp"><button id="reset">Reset controls</button></div>
+    </section>
   </div>
 
   <div id="pair" hidden>
@@ -222,21 +234,6 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
       <p class="pnote" id="pnote"></p>
       <div class="grp"><button id="pcopy">Copy link</button><button id="pclose">Close</button></div>
     </div>
-  </div>
-
-  <div class="bar audio">
-    <div class="grp">
-      <label class="sel">Speakers / mix <select id="outMain"><option value="">Default</option></select></label>
-      <label class="sel">Headphones (CUE) <select id="outHp"><option value="">Off</option></select></label>
-      <button id="findOut">Find outputs (AirPods)</button>
-      <button id="hpTest">Test headphones</button>
-    </div>
-    <div class="grp">
-      <label class="rng">CUE <input type="range" id="hpMix" min="0" max="1" step="0.01" value="0.5" aria-label="Headphone cue / mix balance"> MIX</label>
-      <label class="rng">Headphone level <input type="range" id="hpVol" min="0" max="1.5" step="0.01" value="0.9"></label>
-      <label class="rng">Speaker delay <input type="range" id="spkDelay" min="0" max="400" step="10" value="0"><output id="spkD">0ms</output></label>
-    </div>
-    <p class="hpnote" id="hpnote">AirPods lag by about 0.2 s. To hear the speakers in sync with them, raise "Speaker delay".</p>
   </div>
 
   <section class="lib">
@@ -1650,7 +1647,7 @@ function fromSetup(run) {
   if (!landmarker || !video.srcObject) return;
   backToSetup = true; $('setup').hidden = true; window.scrollTo(0, 0); setTimeout(run, 250);
 }
-function returnToSetup() { if (backToSetup) { backToSetup = false; setTimeout(() => { $('setup').hidden = false; setupReady(); showStep(1); }, 1400); } }
+function returnToSetup() { if (backToSetup) { backToSetup = false; setTimeout(() => { $('setup').hidden = false; setupReady(); showStep(2); }, 1400); } }
 try { history.scrollRestoration = 'manual'; } catch (e) {}
 window.scrollTo(0, 0);
 const homes = [];
@@ -1669,7 +1666,7 @@ function showStep(i) {
 function openSetup() {
   showStep(0);
   $('setup').hidden = false;
-  mountIn(document.querySelector('.bar.audio .grp'), $('sAudioSlot'));
+  mountIn($('audioCtl'), $('sAudioSlot'));
   if (video.srcObject) { mountIn($('cam'), $('sCamSlot')); mountIn($('camref'), $('sCamSlot')); }
   updateSetupMusic();
 }
