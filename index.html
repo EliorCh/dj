@@ -987,7 +987,7 @@ async function openCamera(deviceId) {
   const track = video.srcObject.getVideoTracks()[0], lab = track?.label || '';
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('djcam-rot') || '{}'); } catch (e) {}
   srcKey = lab; closePhone();
-  setMirror(mirrorFor(lab, true));   // facing you (laptop cam, phone on a shelf): mirror; a top-down setup is remembered once switched off
+  setMirror(mirrorFor(lab, !/iphone|camo/i.test(lab)));   // laptop camera: mirror; phone cameras: no mirror (remembered per camera once changed)
   setRot(lab in saved ? saved[lab] : /iphone/i.test(lab) ? 90 : 0, false);
   const caps = track?.getCapabilities ? track.getCapabilities() : {};
   if (caps.zoom && caps.zoom.min < (track.getSettings().zoom ?? caps.zoom.min + 1)) {
@@ -1035,9 +1035,9 @@ async function startPeer() {
     call.on('stream', async s => {
       if (phoneCall && phoneCall !== call) closePhone();
       phoneCall = call; srcKey = 'phone';
-      await useStream(s, false); setMirror(mirrorFor('phone', true));
+      await useStream(s, false); setMirror(mirrorFor('phone', false));
       let saved = {}; try { saved = JSON.parse(localStorage.getItem('djcam-rot') || '{}'); } catch (e) {}
-      setRot(saved.phone || 0, false);
+      setRot('phone' in saved ? saved.phone : 180, false);   // phone via QR starts upside-down-corrected
       try { localStorage.setItem('djcam-paired', '1'); } catch (e) {}
       $('pair').hidden = true;
       setStatus('Phone connected as camera · ' + (call.metadata?.lens || ''));
