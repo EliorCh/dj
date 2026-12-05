@@ -76,28 +76,46 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (stream && !stream.getVideoTracks()[0].readyState.startsWith('live')) open($('lens').value); } });
 
+// Only rebuild the call when the video path itself is gone. The signalling server (PeerJS cloud) can drop
+// and come back without affecting a live peer-to-peer stream, and ICE "disconnected" usually heals by itself.
+const live = () => !!(call && call.peerConnection && call.peerConnection.connectionState === 'connected');
+let healT = null;
 function connect() {
-  clearTimeout(retryT);
+  clearTimeout(retryT); clearTimeout(healT);
   if (!macId || !stream) return;
+  if (call) { try { call.close(); } catch (e) {} call = null; }
   if (peer) { try { peer.destroy(); } catch (e) {} }
   say('Connecting to the computer…');
   peer = new Peer();
   peer.on('open', () => {
-    call = peer.call(macId, stream, { metadata: { lens: stream.getVideoTracks()[0].label } });
-    if (!call) { retry('Computer not available'); return; }
-    const pc = call.peerConnection;
+    const c = peer.call(macId, stream, { metadata: { lens: stream.getVideoTracks()[0].label } });
+    if (!c) { retry('Computer not available'); return; }
+    call = c;
+    const pc = c.peerConnection;
     pc.addEventListener('connectionstatechange', () => {
-      if (pc.connectionState === 'connected') {
+      if (call !== c) return;
+      const s = pc.connectionState;
+      if (s === 'connected') {
+        clearTimeout(healT);
         say('Connected and streaming ✓', 'ok');
         const snd = pc.getSenders().find(x => x.track && x.track.kind === 'video');
         if (snd) { const prm = snd.getParameters(); prm.encodings = prm.encodings && prm.encodings.length ? prm.encodings : [{}]; prm.encodings[0].maxBitrate = 2500000; prm.degradationPreference = 'balanced'; snd.setParameters(prm).catch(() => {}); }
       }
-      if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') retry('Connection dropped');
+      if (s === 'disconnected') {            // usually recovers by itself within a few seconds
+        say('Connection unstable, holding on…', 'err');
+        clearTimeout(healT); healT = setTimeout(() => { if (call === c && !live()) retry('Connection lost'); }, 7000);
+      }
+      if (s === 'failed') retry('Connection failed');
     });
-    call.on('close', () => retry('Connection closed'));
-    call.on('error', () => retry('Connection error'));
+    c.on('close', () => { if (call === c && !live()) retry('Connection closed'); });
+    c.on('error', () => { if (call === c && !live()) retry('Connection error'); });
   });
-  peer.on('error', e => retry(e.type === 'peer-unavailable' ? 'The computer isn\'t listening. Open the controller there and click "Start"' : 'Error: ' + e.type));
+  // losing the signalling server does not touch a running stream: just reconnect to it quietly
+  peer.on('disconnected', () => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} });
+  peer.on('error', e => {
+    if (live()) return;
+    retry(e.type === 'peer-unavailable' ? 'The computer isn\'t listening. Open the controller there and click "Start"' : 'Error: ' + e.type);
+  });
 }
 function retry(why) { say(why + ' · retrying in 3 s…', 'err'); clearTimeout(retryT); retryT = setTimeout(connect, 3000); }
 

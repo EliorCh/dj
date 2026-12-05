@@ -1157,7 +1157,7 @@ function frame() {
   if (srcKey === 'phone' && video.srcObject) {
     const tn = performance.now();
     if (video.currentTime !== stallT) { stallT = video.currentTime; stallAt = tn; }
-    else if (tn - stallAt > 2000 && tn - stallWarn > 4000) { stallWarn = tn; setStatus('Phone video stalled: Wi-Fi is struggling (AirPods on Bluetooth compete with it). It recovers on its own; for a steady feed use the iPhone on a cable.'); camNote('Phone video stalled, waiting for it to recover…', 'wait'); }
+    else if (tn - stallAt > 2000 && tn - stallWarn > 4000) { stallWarn = tn; setStatus('Phone video stalled: the Wi-Fi link is struggling (Bluetooth AirPods share the 2.4 GHz radio). It recovers on its own. Put the Mac and the phone on the router\'s 5 GHz network, and reload the page on the phone if it keeps happening.'); camNote('Phone video stalled, waiting for it to recover…', 'wait'); }
   }
   for (const gr of grabs.values()) if (gr.button && gr.c.repeat && performance.now() - gr.t > 420 && performance.now() - (gr.rep || 0) > 110) { gr.rep = performance.now(); gr.c.press(); gr.c.flash = gr.rep; }
   for (const gr of grabs.values()) if (gr.button && gr.c.hold && !gr.fired && decks[gr.c.deck].padMode !== 'fx' && decks[gr.c.deck].cues[gr.c.hc] != null && performance.now() - gr.t > 900) { gr.fired = true; gr.c.hold(); gr.c.flash = performance.now(); }
@@ -1165,7 +1165,7 @@ function frame() {
   if (now - lastT > 1000) { fps = frames * 1000 / (now - lastT); frames = 0; lastT = now; if (landmarker && now > statusHold) {
     const vw = video.videoWidth, vh = video.videoHeight, low = srcKey === 'phone' && vw && Math.max(vw, vh) < 900;
     statusEl.textContent = `Hand tracking: ${fps.toFixed(0)} fps · ${infer.toFixed(0)} ms per frame · hands in view: ${hands.length} · video ${vw}×${vh}` +
-      (low ? ' · weak phone video: Wi-Fi is congested (Bluetooth AirPods share the 2.4 GHz radio). Use 5 GHz Wi-Fi, or iPhone over cable (Continuity Camera)' : '');
+      (low ? ' · weak phone video: Wi-Fi is congested (Bluetooth AirPods share the 2.4 GHz radio). Put the Mac and phone on 5 GHz Wi-Fi' : '');
   } }
   g.clearRect(0, 0, W, H);
   if (video.readyState >= 2 && !landmarker) grabFrame();
