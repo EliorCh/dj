@@ -27,7 +27,8 @@ h1 span{color:var(--a)}h1 b{color:var(--b);font-weight:800}
 .sbox{max-width:1100px;margin:0 auto}
 .shead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .shead h2{margin:0;font-size:clamp(22px,2.6vw,30px);font-weight:800}.shead h2 span{color:var(--a)}.shead h2 b{color:var(--b)}
-.go{font-size:20px;padding:12px 40px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;box-shadow:none}
+.sfoot{display:grid;justify-items:center;gap:8px;margin:18px 0 8px}.sfoot p{margin:0;color:var(--dim);font-size:14px;text-align:center}
+.go{font-size:22px;padding:14px 64px;min-width:min(100%,320px);background:linear-gradient(90deg,var(--a),var(--b));color:#fff;box-shadow:none}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
 .scard{background:var(--panel);border-radius:14px;padding:16px 18px;box-shadow:inset 0 0 0 1px #2a2f40}
 .scard h3{margin:0 0 6px;font-size:18px;display:flex;align-items:center;gap:10px}
@@ -96,7 +97,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
 <body>
 <div id="setup" role="dialog" aria-labelledby="setupT">
   <div class="sbox">
-    <div class="shead"><h2 id="setupT"><span>DJ</span> <b>Cam</b> Controller · setup</h2><button id="go" class="go">Start</button></div>
+    <div class="shead"><h2 id="setupT"><span>DJ</span> <b>Cam</b> Controller · setup</h2></div>
     <p id="sStatus" class="sline" aria-live="polite"></p>
     <div class="sgrid">
       <section class="scard"><h3><i>1</i>Music</h3>
@@ -125,6 +126,10 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
           <li>Mouse works for everything too. Full guide below the controller.</li>
         </ul>
       </section>
+    </div>
+    <div class="sfoot">
+      <button id="go" class="go">Start</button>
+      <p id="sSum"></p>
     </div>
   </div>
 </div>
@@ -1328,6 +1333,14 @@ function openSetup() {
   if (video.srcObject) { mountIn($('cam'), $('sCamSlot')); mountIn($('camref'), $('sCamSlot')); }
   updateSetupMusic();
 }
+function updateSetupSummary() {
+  const el = $('sSum'); if (!el) return;
+  const music = lib.length ? `${lib.length} tracks` : 'demo loops';
+  const cam = phoneCall ? 'phone camera' : video.srcObject ? ($('cam').selectedOptions[0]?.textContent || 'camera') : 'camera on start';
+  const hpSel = $('outHp').selectedOptions[0]?.textContent || 'Off';
+  el.textContent = `${music} · ${cam} · headphones: ${hpSel}`;
+}
+setInterval(() => { if (!$('setup').hidden) updateSetupSummary(); }, 500);
 function updateSetupMusic() {
   const n = lib.length;
   $('sMusic').textContent = n ? `${n} track${n > 1 ? 's' : ''} in the library` + (started ? '' : ' · the first two load onto the decks') : 'No tracks yet · demo loops will be loaded';
