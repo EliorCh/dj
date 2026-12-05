@@ -204,7 +204,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
       <div class="grp"><button id="areaBtn">Play area</button><button id="areaAuto">Automatic</button><button id="areaFine">Fine-tune corners</button></div>
     </section>
     <section class="pcard"><h4>Hands</h4>
-      <div class="grp"><button id="calib">Calibrate pinch</button><button id="dbl">Double-pinch reset: on</button></div>
+      <div class="grp"><button id="calib">Calibrate pinch</button><button id="dbl">Double-pinch reset: on</button><button id="smoothBtn" class="on">Smoothing: One Euro · fast</button></div>
       <div class="grp"><button id="view">View: full video</button><button id="skel" class="on">Hand skeleton</button></div>
     </section>
     <section class="pcard" id="audioCard"><h4>Sound</h4>
@@ -944,7 +944,7 @@ function grabStart(key, px, py, ox = px, oy = py, dwell = null) {
   const now = performance.now();
   const dtOk = key.startsWith('m') || dblReset;
   const hand = !key.startsWith('m');
-  if (dtOk && c.def !== undefined && c.tapT && c.tapKey === key && now - c.tapT < (hand ? 550 : 350)) {
+  if (dtOk && c.def !== undefined && c.tapT && c.tapKey === key && now - c.tapT < (hand ? 450 : 350)) {
     c.value = c.def; c.set(c.def); c.tapT = 0; c.flash = now; setStatus(c.label + ' reset');
     if (c.id.endsWith('tempo')) decks[c.deck].sync = false;
   }
@@ -1155,6 +1155,24 @@ function finishCalib() {
   $('calib').textContent = 'Calibrate pinch ✓';
   setStatus(`Calibration saved. Pinch grabs below ${calib.on} and releases above ${calib.off} (your relaxed hand: ${lo.toFixed(2)}, pinch: ${hi.toFixed(2)})`);
 }
+/* One Euro filter (Casiez, Roussel & Vogel, CHI 2012): the cut-off frequency rises with speed */
+class OneEuro {
+  constructor(minCutoff, beta, dCutoff = 1) { this.mc = minCutoff; this.beta = beta; this.dc = dCutoff; this.x = null; this.dx = 0; this.t = 0; }
+  static a(cutoff, dt) { const tau = 1 / (2 * Math.PI * cutoff); return 1 / (1 + tau / dt); }
+  filter(x, t) {
+    if (this.x == null) { this.x = x; this.t = t; return x; }
+    const dt = Math.max(1e-3, t - this.t); this.t = t;
+    const dxRaw = (x - this.x) / dt;
+    this.dx += OneEuro.a(this.dc, dt) * (dxRaw - this.dx);
+    const cutoff = this.mc + this.beta * Math.abs(this.dx);
+    this.x += OneEuro.a(cutoff, dt) * (x - this.x);
+    return this.x;
+  }
+}
+// positions are in screen heights (0…1), so the settings don't depend on the window size
+const SMOOTH = [null, { name: 'One Euro · steady', mc: 0.6, beta: 4 }, { name: 'One Euro · fast', mc: 1.2, beta: 12 }];
+let smooth = 2;                            // default: One Euro · fast
+try { const s = +localStorage.getItem('djcam-smooth'); if (s >= 0 && s <= 2 && localStorage.getItem('djcam-smooth') !== null) smooth = s; } catch (e) {}
 let handSeq = 0, dblReset = true, palmLog = [];
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 const recentPalm = ms => median(palmLog.filter(([t]) => performance.now() - t < ms).map(([, v]) => v));
@@ -1180,14 +1198,19 @@ function processHands(res) {
     const rawX = (tx + ix) / 2, rawY = (ty + iy) / 2;
     let st = handState.get(key);
     if (!st || st._new) st = { x: rawX, y: rawY, pinched: false, since: 0, hist: [], wx: st ? st.wx : 0, wy: st ? st.wy : 0, col: cat === 'Left' ? '#21d4fd' : '#ff3d8b' };
-    st.x += (rawX - st.x) * 0.55; st.y += (rawY - st.y) * 0.55; st.ratio = ratio;
+    if (smooth === 0) { st.x += (rawX - st.x) * 0.55; st.y += (rawY - st.y) * 0.55; st.ratio = ratio; }
+    else {                                    // One Euro: strong smoothing when the hand is still, almost none when it moves fast
+      const P = SMOOTH[smooth], ts = now / 1000;
+      if (!st.fx || st.fxMode !== smooth) { st.fx = new OneEuro(P.mc, P.beta); st.fy = new OneEuro(P.mc, P.beta); st.fr = new OneEuro(1.5, 0.5); st.fxMode = smooth; }
+      st.x = st.fx.filter(rawX / H, ts) * H; st.y = st.fy.filter(rawY / H, ts) * H; st.ratio = ratio;
+    }
     st.hist.push({ t: now, x: st.x, y: st.y }); while (now - st.hist[0].t > 700) st.hist.shift();
     handState.set(key, st);
     const out = { key, lms, st, color: st.col };
     if (calibRun) { calibSample(ratio); return out; }
     if (areaCal) { areaCalHand(st, ratio, lms, now, key); return out; }
     if (!$('setup').hidden) return out;
-    const raw = st.pinched ? ratio < calib.off : ratio < calib.on;
+    const raw = st.pinched ? ratio < calib.off : ratio < calib.on;   // pinch detection stays on the raw measure (it already has its own debounce)
     if (raw !== st.pinched) {
       if (!st.since) st.since = now;
       if (now - st.since >= 70) {           // the new state must hold ~70ms before it counts
@@ -1973,10 +1996,13 @@ $('autodj').addEventListener('click', e => {
   autoDJ = !autoDJ; autoIdx = -1; e.target.textContent = 'Auto DJ: ' + (autoDJ ? 'on' : 'off'); e.target.classList.toggle('on', autoDJ);
   setStatus(autoDJ ? 'Auto DJ on: each track mixes into the next one from your library before it ends' : 'Auto DJ off');
 });
+const smoothLbl = () => { $('smoothBtn').textContent = 'Smoothing: ' + (smooth ? SMOOTH[smooth].name : 'classic'); $('smoothBtn').classList.toggle('on', smooth > 0); };
+smoothLbl();
+$('smoothBtn').addEventListener('click', () => { smooth = (smooth + 1) % 3; try { localStorage.setItem('djcam-smooth', smooth); } catch (e) {} smoothLbl(); setStatus('Hand smoothing: ' + (smooth ? SMOOTH[smooth].name : 'classic (old)')); });
 $('acue').addEventListener('click', e => { autoCue = !autoCue; e.target.classList.toggle('on', autoCue); });
 $('reset').addEventListener('click', () => controls.forEach(c => { if (c.def !== undefined) { c.value = c.def; if (ac) c.set(c.def); } }));
 
-window.__dj = { decks, analyze, makeLoop, controls, hp, getPhone: () => phoneCall, getLink: () => link, getLib: () => lib, setLM: l => { landmarker = l; }, getCalib: () => calib, getRun: () => calibRun, grabs };
+window.__dj = { hs: handState, decks, analyze, makeLoop, controls, hp, getPhone: () => phoneCall, getLink: () => link, getLib: () => lib, setLM: l => { landmarker = l; }, getCalib: () => calib, getRun: () => calibRun, grabs };
 }
 </script>
 </body>
