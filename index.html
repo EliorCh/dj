@@ -10,19 +10,18 @@
 :root{--bg:#07080d;--panel:#11131c;--line:#2a2f40;--ink:#eef0f6;--dim:#8a90a6;--a:#21d4fd;--b:#ff3d8b;--hot:#ffd23f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,system-ui,sans-serif}
-header{padding:18px max(3vw,14px) 10px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
-h1{margin:0;font-size:clamp(22px,3vw,32px);font-weight:800;letter-spacing:-.01em}
+header{padding:10px 12px 8px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(20px,2.2vw,26px);font-weight:800;letter-spacing:-.01em}
 h1 span{color:var(--a)}h1 b{color:var(--b);font-weight:800}
 #status{color:var(--dim);font-size:14px}
-.wrap{padding:0 max(3vw,14px)}
-:root{--wfh:clamp(60px,10vh,120px);--fit:calc((100svh - var(--wfh) - 92px) * 16 / 9)}
-#play #wf{display:block;width:min(100%,1400px,var(--fit));height:var(--wfh);margin:0 auto 10px;background:#05060a;border-radius:12px;box-shadow:0 0 0 1px #222634}
-.stage{position:relative;width:min(100%,1400px,var(--fit));margin:0 auto;aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px #222634,0 20px 60px #0008}
+.wrap{padding:0 12px}
+:root{--wfh:clamp(56px,9vh,110px);--cw:calc(100vw - 24px);--avail:calc(100svh - var(--wfh) - 66px)}
+#play #wf{display:block;width:100%;height:var(--wfh);margin:0 auto 8px;background:#05060a;border-radius:12px;box-shadow:0 0 0 1px #222634}
+.stage{position:relative;width:100%;height:clamp(calc(var(--cw) / 2.4), var(--avail), calc(var(--cw) / 1.45));margin:0 auto;background:#000;overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px #222634,0 20px 60px #0008}
 .stage video{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #start{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;text-align:center;padding:20px;background:radial-gradient(circle at 30% 40%,#21d4fd33,transparent 50%),radial-gradient(circle at 70% 60%,#ff3d8b33,transparent 50%),#07080dee;z-index:2}
-#play:fullscreen{background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:10px;--fit:calc((100vh - var(--wfh) - 30px) * 16 / 9)}
-#play:fullscreen #wf,#play:fullscreen .stage{width:min(100%,var(--fit))}
+#play:fullscreen{background:var(--bg);display:flex;flex-direction:column;padding:8px;--cw:calc(100vw - 16px);--avail:calc(100vh - var(--wfh) - 24px)}
 #start p{margin:0;color:var(--dim);max-width:46ch}
 #pair{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#07080dd9;padding:16px}
 #pair[hidden]{display:none}
@@ -39,7 +38,7 @@ input[type=search]{cursor:text;font-weight:400;font-size:16px;min-width:min(100%
 button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 button.on{box-shadow:inset 0 0 0 2px var(--hot);color:var(--hot)}
 #go{font-size:20px;padding:14px 34px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;box-shadow:none}
-.bar{width:min(100%,1400px);margin:12px auto;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.bar{width:100%;margin:12px auto;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
 .grp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar.audio{background:var(--panel);border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px #1d2130}
 .sel,.rng{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--dim);font-weight:600}
@@ -50,7 +49,7 @@ button.on{box-shadow:inset 0 0 0 2px var(--hot);color:var(--hot)}
 .file{display:inline-flex;align-items:center;gap:6px}
 .file.a{box-shadow:inset 0 0 0 1px var(--a)}.file.b{box-shadow:inset 0 0 0 1px var(--b)}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
-.lib{width:min(100%,1400px);margin:6px auto 18px;background:var(--panel);border-radius:14px;box-shadow:inset 0 0 0 1px #1d2130;padding:14px 16px}
+.lib{width:100%;margin:6px auto 18px;background:var(--panel);border-radius:14px;box-shadow:inset 0 0 0 1px #1d2130;padding:14px 16px}
 .lib h2{margin:0;font-size:20px}
 .lib .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .lib .note{color:var(--dim);font-size:14px;margin:0}
@@ -67,7 +66,7 @@ td.act .a{color:var(--a)}td.act .b{color:var(--b)}
 tr.cur td{background:#ffffff08}
 tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
 .empty{padding:24px;text-align:center;color:var(--dim)}
-.help{width:min(100%,1400px);margin:8px auto 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.help{width:100%;margin:8px auto 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
 .help div{background:var(--panel);border-radius:12px;padding:14px 16px;box-shadow:inset 0 0 0 1px #1d2130}
 .help h3{margin:0 0 6px;font-size:17px}
 .help p,.help li{margin:0;color:#c6cad8;font-size:15px}
@@ -134,7 +133,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
       <label class="sel">Headphones (CUE) <select id="outHp"><option value="">Off</option></select></label>
     </div>
     <div class="grp">
-      <label class="rng">CUE <input type="range" id="hpMix" min="0" max="1" step="0.01" value="0" aria-label="Headphone cue / mix balance"> MIX</label>
+      <label class="rng">CUE <input type="range" id="hpMix" min="0" max="1" step="0.01" value="0.5" aria-label="Headphone cue / mix balance"> MIX</label>
       <label class="rng">Headphone level <input type="range" id="hpVol" min="0" max="1.5" step="0.01" value="0.9"></label>
       <label class="rng">Speaker delay <input type="range" id="spkDelay" min="0" max="400" step="10" value="0"><output id="spkD">0ms</output></label>
     </div>
@@ -205,7 +204,20 @@ async function setHpOut(v) {
   if (!ac) return;
   setSplit(v === 'split');
   if (!v || v === 'split') { hp.el.pause(); if (v === 'split') setStatus('Split Cue: left ear hears the CUE, right ear the mix'); return; }
-  try { await hp.el.setSinkId(v); await hp.el.play(); setStatus('CUE now goes to ' + ($('outHp').selectedOptions[0]?.textContent || 'headphones')); }
+  try {
+    await hp.el.setSinkId(v); await hp.el.play();
+    const name = $('outHp').selectedOptions[0]?.textContent || 'headphones';
+    let msg = 'Headphones: ' + name;
+    // macOS makes newly connected AirPods the system default, so a mix left on "Default" would also land in the headphones
+    const outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput');
+    const def = outs.find(d => d.deviceId === 'default'), mainV = $('outMain').value;
+    if ((!mainV || mainV === 'default' || mainV === v) && (!def || def.label.includes(name) || mainV === v)) {
+      const alt = outs.find(d => !['default', 'communications', v].includes(d.deviceId) && /macbook|speaker|built-in|internal|headphone|line|external/i.test(d.label))
+        || outs.find(d => !['default', 'communications', v].includes(d.deviceId));
+      if (alt && ac.setSinkId) { await ac.setSinkId(alt.deviceId); $('outMain').value = alt.deviceId; msg += ' · mix moved to ' + alt.label; }
+    }
+    setStatus(msg);
+  }
   catch (e) { setStatus('Could not send audio to those headphones (' + e.name + '). Safari doesn\'t support this; use Chrome.'); }
 }
 async function listOutputs() {
