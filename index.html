@@ -81,6 +81,7 @@ h1 span{color:var(--a)}h1 b{color:var(--b);font-weight:800}
 #pair .url input{font:15px Heebo,sans-serif;padding:8px 10px;border-radius:8px;border:0;background:#07080d;color:var(--ink);box-shadow:inset 0 0 0 1px #2a2f40;min-height:40px}
 #pair .pnote{color:var(--hot);font-size:13px;margin:0 0 10px;min-height:1em}
 button,.file,select,input[type=search]{font:600 15px Heebo,sans-serif;border:0;border-radius:10px;padding:9px 16px;min-height:44px;cursor:pointer;color:var(--ink);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+select{padding-right:34px;text-overflow:ellipsis}
 input[type=search]{cursor:text;font-weight:400;font-size:16px;min-width:min(100%,220px)}
 button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 button.on{box-shadow:inset 0 0 0 2px var(--hot);color:var(--hot)}
@@ -132,6 +133,7 @@ html[data-theme=night] h1,html[data-theme=night] .shead h2,html[data-theme=night
 html[data-theme=night] .stage{background:#000;box-shadow:0 0 0 1px #2a2a2a}
 html[data-theme=night] #play #wf{background:#000;box-shadow:0 0 0 1px #2a2a2a}
 html[data-theme=night] button,html[data-theme=night] .file,html[data-theme=night] select{font-family:inherit;text-transform:uppercase;letter-spacing:.05em;border-radius:0;box-shadow:inset 0 0 0 1px #3a3a3a;background:#0b0b0b}
+html[data-theme=night] select{text-transform:none;letter-spacing:0}
 html[data-theme=night] button.on{box-shadow:inset 0 0 0 2px #d7ff3b;color:#d7ff3b}
 html[data-theme=night] .go,html[data-theme=night] #go{background:#d7ff3b;color:#000}
 html[data-theme=night] .pcard,html[data-theme=night] .scard,html[data-theme=night] .lib,html[data-theme=night] .help div,html[data-theme=night] #pair .card{border-radius:0;box-shadow:inset 0 0 0 1px #2a2a2a}
@@ -139,6 +141,54 @@ html[data-theme=night] #setup{background:#000000f5}
 html[data-theme=night] .steps button i{background:#2a2a2a;border-radius:0}
 html[data-theme=night] th{background:#111}html[data-theme=night] td{border-color:#1e1e1e}
 html[data-theme=night] h1 span,html[data-theme=night] .shead h2 span{color:#d7ff3b}html[data-theme=night] h1 b,html[data-theme=night] .shead h2 b{color:#f2f2f2}
+/* How to play: six animated tiles, in learning order */
+.howto{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:10px;flex:1 1 auto!important;min-height:0}
+.howto li{display:flex;flex-direction:column;gap:2px;min-height:0;background:#0000002e;border-radius:12px;padding:8px 10px 10px;box-shadow:inset 0 0 0 1px var(--line)}
+.howto svg{flex:1 1 auto;min-height:0;width:100%}
+.howto b{font-size:15px;color:var(--ink)}.howto span{font-size:13.5px!important;line-height:1.35;color:var(--dim)}
+.howfoot{margin:8px 0 0!important;font-size:13.5px!important;color:var(--dim)!important;text-align:center}
+.howto .st,.howto .lane{fill:none;stroke:var(--dim);stroke-width:3;stroke-linecap:round}
+.howto .lane{stroke:var(--hot);stroke-width:2;stroke-dasharray:5 4}
+.howto .fx{stroke:var(--ink);stroke-width:7;stroke-linecap:round}
+.howto .knob-ptr{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+.howto .ring,.howto .ring2{fill:none;stroke:var(--ink);stroke-width:3}
+.howto .dot{fill:var(--hot)}
+.howto .chip rect{fill:var(--panel);stroke:var(--hot);stroke-width:2}.howto .chip text{fill:var(--hot);font:700 14px Heebo,sans-serif;text-anchor:middle}
+.howto .btn{fill:var(--panel);stroke:var(--a);stroke-width:2.5}.howto .btnt{fill:var(--ink);font:700 15px Heebo,sans-serif;text-anchor:middle}
+.howto .cap{fill:var(--ink)}
+@media (prefers-reduced-motion:no-preference){
+.howto .th{transform-origin:88px 58px;animation:h-th 2.4s ease-in-out infinite}
+.howto .ix{transform-origin:88px 58px;animation:h-ix 2.4s ease-in-out infinite}
+.howto .ring{animation:h-ring 2.4s ease-in-out infinite}
+@keyframes h-th{0%,25%{transform:rotate(0)}45%,75%{transform:rotate(30deg)}95%,100%{transform:rotate(0)}}
+@keyframes h-ix{0%,25%{transform:rotate(0)}45%,75%{transform:rotate(-36deg)}95%,100%{transform:rotate(0)}}
+@keyframes h-ring{0%,30%{stroke:var(--ink);transform:none}45%,75%{stroke:var(--hot);fill:var(--hot)}95%,100%{stroke:var(--ink);fill:none}}
+.howto .dot.up{animation:h-up 2.8s ease-in-out infinite}
+.howto li:nth-child(2) .knob-ptr{transform-origin:62px 55px;animation:h-knob 2.8s ease-in-out infinite}
+@keyframes h-up{0%,10%{transform:translateY(0)}45%,55%{transform:translateY(-34px)}90%,100%{transform:translateY(30px)}}
+@keyframes h-knob{0%,10%{transform:rotate(0)}45%,55%{transform:rotate(120deg)}90%,100%{transform:rotate(-105deg)}}
+.howto .dot.rs{animation:h-rs 3s ease-in-out infinite}
+.howto .chip{transform-origin:138px 43px;animation:h-chip 3s ease-in-out infinite}
+@keyframes h-rs{0%,15%{transform:translate(0,0)}55%{transform:translate(58px,3px)}62%,80%{transform:translate(58px,3px);opacity:1}90%,100%{transform:translate(0,0);opacity:0}}
+@keyframes h-chip{0%,25%{transform:scale(1)}55%,75%{transform:scale(1.25)}90%,100%{transform:scale(1)}}
+.howto li:nth-child(3) .chip rect{animation:h-chipf 3s ease-in-out infinite}
+@keyframes h-chipf{0%,45%{fill:var(--panel)}55%,78%{fill:var(--hot)}90%,100%{fill:var(--panel)}}
+.howto li:nth-child(3) .chip text{animation:h-chipt 3s ease-in-out infinite}
+@keyframes h-chipt{0%,45%{fill:var(--hot)}55%,78%{fill:var(--bg)}90%,100%{fill:var(--hot)}}
+.howto .ring2{transform-origin:100px 55px;animation:h-press 2.6s ease-in-out infinite}
+@keyframes h-press{0%{transform:translate(-70px,30px)}30%{transform:translate(0,0);stroke:var(--ink)}45%{stroke:var(--hot)}60%,75%{transform:scale(.55);stroke:var(--hot);fill:var(--hot)}90%,100%{transform:translate(-70px,30px)}}
+.howto li:nth-child(4) .btn{animation:h-btn 2.6s ease-in-out infinite}
+@keyframes h-btn{0%,38%{fill:var(--panel);stroke:var(--a)}45%,58%{stroke:var(--hot)}60%,78%{fill:var(--a);stroke:var(--a)}90%,100%{fill:var(--panel)}}
+.howto .disc{transform-origin:100px 55px;animation:h-disc 2.4s ease-in-out infinite}
+.howto .dot.jog{animation:h-jog 2.4s ease-in-out infinite}
+@keyframes h-disc{0%,100%{transform:rotate(0)}30%{transform:rotate(-70deg)}60%{transform:rotate(40deg)}}
+@keyframes h-jog{0%,100%{transform:translateY(0)}30%{transform:translateY(-14px)}60%{transform:translateY(10px)}}
+.howto .c1{animation:h-c1 3s ease-in-out infinite}.howto .c2{animation:h-c2 3s ease-in-out infinite}
+@keyframes h-c1{0%,100%{transform:translateY(-26px)}50%{transform:translateY(30px)}}
+@keyframes h-c2{0%,100%{transform:translateY(30px)}50%{transform:translateY(-26px)}}
+}
+html[data-theme=night] .howto li{border-radius:0}
+@media (max-height:760px){.howto span{display:none}.howto b{font-size:14px}.howto svg{min-height:56px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -172,14 +222,28 @@ html[data-theme=night] h1 span,html[data-theme=night] .shead h2 span{color:#d7ff
         <canvas id="sPrev" hidden aria-label="Camera preview"></canvas>
       </section>
       <section class="scard"><h3><i>4</i>How to play</h3>
-        <ul>
-          <li><b>Pinch</b> thumb and index over a control to grab it; open your fingers to let go.</li>
-          <li>Faders and knobs: move your hand <b>up/down</b>. Crossfader: <b>left/right</b>.</li>
-          <li>Buttons: rest your hand on it for a moment, then pinch.</li>
-          <li><b>Jog</b>: centre = hold and scratch, outer ring = nudge.</li>
-          <li><b>Double pinch</b> resets a control. Hold CUE and drag onto ▶ to keep playing.</li>
-          <li>Mouse works for everything too. Full guide below the controller.</li>
-        </ul>
+        <ol class="howto">
+          <li><svg viewBox="0 0 200 110" aria-hidden="true"><g class="h-pinch">
+              <path class="st" d="M70 100 Q70 70 88 58"/><path class="fx th" d="M88 58 L60 34"/><path class="fx ix" d="M88 58 L118 30"/>
+              <circle class="ring" cx="98" cy="38" r="12"/></g></svg>
+            <b>1 · Pinch = grab</b><span>Thumb to index over a control. Open the fingers to let go.</span></li>
+          <li><svg viewBox="0 0 200 110" aria-hidden="true"><circle class="st" cx="62" cy="55" r="26"/><line class="knob-ptr" x1="62" y1="55" x2="62" y2="33"/>
+              <rect class="lane" x="122" y="10" width="40" height="90" rx="8"/><circle class="dot up" cx="142" cy="55" r="9"/></svg>
+            <b>2 · Move up / down</b><span>Knobs and faders follow your hand. Crossfader: left / right.</span></li>
+          <li><svg viewBox="0 0 200 110" aria-hidden="true"><rect class="lane" x="20" y="10" width="40" height="90" rx="8"/><circle class="dot rs" cx="40" cy="40" r="9"/>
+              <g class="chip"><rect x="96" y="28" width="84" height="30" rx="8"/><text x="138" y="48">↺ RESET</text></g></svg>
+            <b>3 · Slide to ↺ RESET</b><span>While holding, move toward the centre of the screen until RESET lights up.</span></li>
+          <li><svg viewBox="0 0 200 110" aria-hidden="true"><rect class="btn" x="60" y="34" width="80" height="42" rx="8"/><text class="btnt" x="100" y="61">PLAY</text>
+              <circle class="ring2" cx="100" cy="55" r="16"/></svg>
+            <b>4 · Buttons: rest, then pinch</b><span>Hold your hand on it for a moment so it lights, then pinch.</span></li>
+          <li><svg viewBox="0 0 200 110" aria-hidden="true"><g class="disc"><circle class="st" cx="100" cy="55" r="44"/><circle class="st" cx="100" cy="55" r="22"/><line class="knob-ptr" x1="100" y1="11" x2="100" y2="24"/></g>
+              <circle class="dot jog" cx="100" cy="55" r="8"/></svg>
+            <b>5 · Jog</b><span>Centre: hold and scratch. Outer ring: nudge the beat.</span></li>
+          <li><svg viewBox="0 0 200 110" aria-hidden="true"><line class="st" x1="60" y1="14" x2="60" y2="96"/><line class="st" x1="140" y1="14" x2="140" y2="96"/>
+              <rect class="cap c1" x="44" y="46" width="32" height="12" rx="3"/><rect class="cap c2" x="124" y="46" width="32" height="12" rx="3"/></svg>
+            <b>6 · Two hands at once</b><span>Each hand holds its own control, like two faders in a mix.</span></li>
+        </ol>
+        <p class="howfoot">Hold CUE and drag onto ▶ to keep playing · the mouse works for everything · full guide under the controller</p>
       </section>
     </div>
     <div class="sfoot">
@@ -278,7 +342,7 @@ html[data-theme=night] h1 span,html[data-theme=night] .shead h2 span{color:#d7ff
 
   <section class="help">
     <div><h3>Pinch = grab</h3><p>Touch your thumb to your index finger over a control. While the pinch is held, the control is locked to your hand and follows it. Open your fingers to let go. Buttons only fire if your hand rested on them for a moment before the pinch, and pinches shorter than 0.07 s are ignored. "Calibrate pinch" learns your hand's range.</p></div>
-    <div><h3>How each control moves</h3><ul><li>Vertical faders (volume, tempo): up and down</li><li>Knobs (EQ, filter): also up and down</li><li>Crossfader: left and right</li><li>▶, CUE, SYNC, hot cues and loops: a short pinch</li><li>Jog, centre of the platter: pinch stops the track like a hand on vinyl, moving up and down scratches, letting go keeps playing</li><li>Deck overview waveform (NEEDLE SEARCH): pinch to jump there, keep the pinch and move to run through the track</li><li>½ GRID next to the BPM: if the beat lines in the waveform sit between the kicks (common with a loud off-beat bass), this moves the grid by half a beat so SYNC and loops land on the kicks</li><li>TEMPO ± under the tempo fader: switch the range between ±8, ±16 and ±50%</li><li>Jog, outer ring: while playing it briefly speeds up or slows down to line up beats; when stopped it moves through the track</li></ul></div>
+    <div><h3>How each control moves</h3><ul><li>Vertical faders (volume, tempo): up and down</li><li>Knobs (EQ, filter): also up and down; the knob opens a lane, leave it sideways to let go</li><li>Reset: while holding a knob or fader, slide toward the centre of the screen (the crossfader: upward) until ↺ RESET lights up</li><li>Crossfader: left and right</li><li>▶, CUE, SYNC, hot cues and loops: a short pinch</li><li>Jog, centre of the platter: pinch stops the track like a hand on vinyl, moving up and down scratches, letting go keeps playing</li><li>Deck overview waveform (NEEDLE SEARCH): pinch to jump there, keep the pinch and move to run through the track</li><li>½ GRID next to the BPM: if the beat lines in the waveform sit between the kicks (common with a loud off-beat bass), this moves the grid by half a beat so SYNC and loops land on the kicks</li><li>TEMPO ± under the tempo fader: switch the range between ±8, ±16 and ±50%</li><li>Jog, outer ring: while playing it briefly speeds up or slows down to line up beats; when stopped it moves through the track</li></ul></div>
     <div><h3>Hot cues and loops</h3><p>Pinching an empty hot cue saves the current position, snapped to the nearest beat. Pinching a saved hot cue jumps to it and starts playing. Holding a pinch for a second deletes it. The loop buttons lock a loop starting on the current beat (short loops start on the current half or quarter beat, and every wrap gets a tiny fade so they don't click). Pinch the same size again to release it, or another size to change the length. ◀ and ▶ under them halve or double all four numbers (from 1/32 up to 32 beats); the range in between shows what the pads hold. Loops need the track's BPM to be known.</p></div>
     <div><h3>Pad FX and auto mix</h3><p>The small FX button next to the hot cues switches the pads to ECHO, REVERB, FLANGER and ROLL. An effect runs while you hold the pinch; move your hand up or down to change the amount (for ROLL, the loop length). Echo and reverb tails ring out after you let go, and ROLL resumes where the track would have been. AUTO MIX in the mixer beat-syncs the next deck, starts it from its cue on the next 4-bar phrase, raises its volume fader over the first half of the chosen number of bars, closes the old track's fader over the second half, hands the bass over gradually in the middle and sweeps a high-pass filter on the outgoing track; afterwards the new track eases back to its own tempo. The crossfader stays in the centre. Auto DJ (Mixing panel) does this by itself before each track's last section and loads the next track from your library. Press it again, or grab a volume fader or the crossfader, to stop.</p></div>
     <div><h3>KEY LOCK</h3><p>When it's on, changing the tempo doesn't change the pitch, so vocals don't turn into chipmunks. Big tempo changes add a slight chorus colour and about 25 ms of latency.</p></div>
@@ -300,7 +364,7 @@ const THEMES = {
   classic: { name: 'Classic', map: {}, rgb: {}, font: 'Heebo, system-ui, sans-serif', radius: 1 },
   night: { name: 'Club night', radius: 0.2, font: '"Barlow Condensed", "Oswald", "Arial Narrow", sans-serif',
     map: { '#07080d': '#000000', '#151824': '#0d0d0d', '#1b1f2b': '#1e1e1e', '#2a2410': '#262b10', '#3a3212': '#262b10', '#ffd23f': '#ffffff',
-      '#c6cad8': '#bdbdbd', '#8a90a6': '#6f6f6f', '#2a2f40': '#2a2a2a', '#7cff6b': '#d7ff3b', '#5dff7a': '#d7ff3b', '#ffc53d': '#ffb000',
+      '#c6cad8': '#bdbdbd', '#8a90a6': '#6f6f6f', '#2a2f40': '#2a2a2a', '#7cff6b': '#f2f2f2', '#5dff7a': '#d7ff3b',   /* AUTO MIX and loop marks in white, not in deck A's colour */ '#ffc53d': '#ffb000',
       '#21d4fd': '#d7ff3b', '#ff3d8b': '#ff5c00', '#e9ecf5': '#8c8c8c', '#0d0f17': '#050505', '#1b1810': '#141414' },
     rgb: { '7,8,13': '0,0,0', '8,10,18': '0,0,0', '33,212,253': '215,255,59', '255,210,63': '255,255,255' },
     panelAlpha: 0.9, stage: '#000000' },
@@ -340,7 +404,7 @@ function impulse(c, secs) {
 }
 const shortBeats = b => b < 1 ? '1/' + Math.round(1 / b) : String(b);
 const fmtBeats = b => (b < 1 ? '1/' + Math.round(1 / b) : b) + (b === 1 ? ' BEAT' : ' BEATS');
-const FXN = ['ECHO', 'REVERB', 'FLANGER', 'ROLL'], FXCOL = ['#7cff6b', '#b98cff', '#ffd23f', '#ff6b6b'];
+const FXN = ['ECHO', 'REVERB', 'FLANGER', 'ROLL'], FXCOL = ['#7cff6c', '#b98cff', '#ffd241', '#ff6b6b'];
 /* Headphones: per-channel CUE (post-EQ, pre-fader) → cue bus; cue/master blend → a MediaStream played by an <audio> element
    whose output device is chosen separately (e.g. AirPods). "Split" mode: left ear = cue, right ear = master, on the main output. */
 const hp = { el: null, split: false };
@@ -1077,7 +1141,7 @@ controls.push({ id: 'xf', type: 'hfader', x1: 0.452, x2: 0.548, y: 0.895, label:
 const applyAll = () => controls.forEach(c => c.set && c.set(c.value));
 
 const R = () => H * 0.052, PW = () => 0.027, PH = () => 0.042;
-const CUECOL = ['#ffd23f', '#7cff6b', '#b98cff', '#ff8a3d'];
+const CUECOL = ['#ffd241', '#7cff6c', '#b98cff', '#ff8a3d'];   // 1 digit off the UI yellow/green on purpose: the looks recolour UI colours, hot cue colours must stay distinct
 function hit(c, px, py) {
   if (c.type === 'pad') return Math.abs(px - c.x * W) < (c.pw || PW()) * W && Math.abs(py - c.y * H) < (c.ph || PH()) * H;
   if (c.type === 'needle') return px > c.x1 * W && px < c.x2 * W && py > c.y1 * H && py < c.y2 * H;
@@ -1180,7 +1244,7 @@ cv.addEventListener('pointerup', e => { grabEnd('m' + e.pointerId); if (mouse) m
 // double click / double pinch reset is handled in grabStart
 
 /* ---------- hand tracking ---------- */
-let landmarker = null, hands = [], lastVT = -1, fps = 0, lastT = performance.now(), frames = 0, infer = 0;
+let lastFrameAt = 0, landmarker = null, hands = [], lastVT = -1, fps = 0, lastT = performance.now(), frames = 0, infer = 0;
 const handState = new Map();
 let rot = 0, srcKey = '';
 const sc = document.createElement('canvas'), sx = sc.getContext('2d');
@@ -1381,6 +1445,9 @@ function matchHands(list) {
   return keys.map((k, i) => { k = k || 'h' + (++handSeq); const st = handState.get(k); if (st) { st.wx = pts[i][0]; st.wy = pts[i][1]; } else handState.set(k, { _new: true, wx: pts[i][0], wy: pts[i][1] }); return k; });
 }
 function processHands(res) {
+  // drop weak detections (a ghost hand on a pattern or shadow usually comes with a low score)
+  if (res.landmarks && res.handedness) { const keep = res.landmarks.map((_, i) => (res.handedness[i]?.[0]?.score ?? 1) >= 0.6);
+    res = { landmarks: res.landmarks.filter((_, i) => keep[i]), handedness: res.handedness.filter((_, i) => keep[i]) }; }
   const now = performance.now(), keysNow = matchHands(res.landmarks || []);
   hands = (res.landmarks || []).map((lms, i) => {
     const cat = res.handedness?.[i]?.[0]?.categoryName || 'H';
@@ -1493,7 +1560,8 @@ function deckHeader(k, x1, x2) {
   }
   const ry = by + bh + 0.026 * H;
   const bpmTxt = d.bpm ? (d.bpm * d.rate).toFixed(1) : d.analyzing ? '…' : '--.-';
-  const w1 = label(bpmTxt, bx, ry, H * 0.036, '#fff', 'left', 800);
+  setFont(H * 0.036, 800); const w1 = g.measureText('188.8').width;     // fixed slot: the number is right-aligned in it, so "BPM" never moves
+  label(bpmTxt, bx + w1, ry, H * 0.036, '#fff', 'right', 800);
   const w2 = label('BPM', bx + w1 + 6 * DPR, ry + H * 0.004, H * 0.02, '#8a90a6', 'left', 600);
   if (d.bpm && dur) {
     const beat = Math.floor((t - d.b0) / (60 / d.bpm) + 1e-3), idx = ((beat % 4) + 4) % 4;
@@ -1576,7 +1644,7 @@ function drawControl(c, hot) {
     if (hot) { const o = 5 * DPR; g.strokeStyle = '#ffd23f'; g.lineWidth = 2.5 * DPR; g.beginPath(); g.roundRect(kx - kw / 2 - o, ky - kh / 2 - o, kw + 2 * o, kh + 2 * o, 8 * DPR); g.stroke(); }   // hover ring, readable in every look
     g.fillStyle = '#07080d'; if (v) g.fillRect(kx - kw / 2 + 4 * DPR, ky - DPR, kw - 8 * DPR, 2 * DPR); else g.fillRect(kx - DPR, ky - kh / 2 + 4 * DPR, 2 * DPR, kh - 8 * DPR);
     if (v && (c.nolabel || c.id.endsWith('tempo'))) {} else if (v) label(c.id.endsWith('tempo') ? 'TEMPO ±' + Math.round(decks[c.deck].range * 100) : c.label, ax, ay + r * 0.95, H * 0.024, hot ? '#ffd23f' : '#c6cad8');
-    else { label(c.label, (ax + bx) / 2, ay + r * 1.15, H * 0.017, hot ? '#ffd23f' : '#8a90a6', 'center', 700); }
+    else { label(c.label, (ax + bx) / 2, ay - r * 1.05, H * 0.017, hot ? '#ffd23f' : '#8a90a6', 'center', 700); }   // above the track, inside the panel
   } else if (c.type === 'needle') {
     if (hot) {
       g.strokeStyle = '#ffd23f'; g.lineWidth = 2 * DPR; g.beginPath(); g.roundRect(c.x1 * W - 4 * DPR, c.y1 * H, (c.x2 - c.x1) * W + 8 * DPR, (c.y2 - c.y1) * H, 6 * DPR); g.stroke();
@@ -1606,6 +1674,12 @@ function drawControl(c, hot) {
     g.fillStyle = flash ? '#fff' : set || on ? col : hot ? '#2a2410' : '#151824';
     g.beginPath(); g.roundRect(x - w, y - hh, w * 2, hh * 2, 8 * DPR); g.fill();
     g.lineWidth = lw * (c.small ? 0.6 : 0.8); g.strokeStyle = hot ? '#ffd23f' : dis ? '#ffffff22' : col + (set || on ? '' : c.small ? '66' : '99'); g.stroke();
+    const triA = { '▲': -Math.PI / 2, '▼': Math.PI / 2, '◀': Math.PI, '▶': 0 }[c.label];
+    if (triA !== undefined) {        // arrow-only pads: draw the triangle, so it sits dead centre in any font
+      const tr = H * 0.013; g.fillStyle = set || on || flash ? '#07080d' : dis ? '#ffffff44' : '#fff'; g.beginPath();
+      for (let q = 0; q < 3; q++) { const a = triA + q * 2 * Math.PI / 3; g[q ? 'lineTo' : 'moveTo'](x + Math.cos(a) * tr, y + Math.sin(a) * tr); }
+      g.closePath(); g.fill();
+    } else
     label(c.jump ? (c.jump < 0 ? '◀ ' + shortBeats(d.lp ? d.lpBeats : d.loopSize) : shortBeats(d.lp ? d.lpBeats : d.loopSize) + ' ▶') : c.trange ? 'TEMPO ±' + Math.round(d.range * 100) : c.lpBase ? shortBeats(c.lpBase * d.loopBank) : fxMode ? FXN[c.hc] : c.mode ? (d.padMode === 'fx' ? 'CUES' : 'FX') : c.label, x, y + DPR, H * (c.lpBase && c.lpBase * d.loopBank < 1 ? 0.022 : fxMode ? 0.016 : c.id.endsWith('grid') ? 0.015 : c.jump ? 0.022 : c.key || c.pfl || c.mode || c.slip || c.brake || (c.plain && c.label.length > 1) ? 0.019 : c.small ? 0.024 : 0.028), set || on || flash ? '#07080d' : dis ? '#ffffff44' : '#fff', 'center', 800);
     for (const gr of grabs.values()) if (gr.c === c && set && !gr.fired) {
       const f = Math.min(1, (now - gr.t) / 900); if (f < 0.15) continue;
@@ -1812,9 +1886,10 @@ function frame() {
   if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT) {
     lastVT = video.currentTime;
     const t0 = performance.now();
-    processHands(landmarker.detectForVideo(grabFrame().el, t0));
+    processHands(landmarker.detectForVideo(grabFrame().el, t0)); lastFrameAt = t0;
     infer = infer * 0.9 + (performance.now() - t0) * 0.1; frames++;
   }
+  if ((hands.length || handState.size) && performance.now() - lastFrameAt > 400) processHands({ landmarks: [], handedness: [] });   // camera stopped sending frames: don't leave a frozen hand on screen
   if (ac) { updateSync(); automixTick(); blendTick(); autoDJTick(); decks.A.declick(); decks.B.declick(); }
   if (srcKey === 'phone' && video.srcObject) {
     const tn = performance.now();
@@ -2061,7 +2136,7 @@ function loadModel() {                         // starts as soon as the page ope
   modelP = (async () => {
     const { FilesetResolver, HandLandmarker } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
     const fs = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-    const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+    const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.65, minHandPresenceConfidence: 0.6, minTrackingConfidence: 0.6 });   // stricter: fewer 'ghost' hands on patterns in the room
     try { landmarker = await HandLandmarker.createFromOptions(fs, opts('GPU')); }
     catch (e) { landmarker = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
     setupReady();
