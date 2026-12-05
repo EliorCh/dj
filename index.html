@@ -162,7 +162,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
     <div><h3>Pinch = grab</h3><p>Touch your thumb to your index finger over a control. While the pinch is held, the control is locked to your hand and follows it. Open your fingers to let go. Buttons only fire if your hand rested on them for a moment before the pinch, and pinches shorter than 0.07 s are ignored. "Calibrate pinch" learns your hand's range.</p></div>
     <div><h3>How each control moves</h3><ul><li>Vertical faders (volume, tempo): up and down</li><li>Knobs (EQ, filter): also up and down</li><li>Crossfader: left and right</li><li>▶, CUE, SYNC, hot cues and loops: a short pinch</li><li>Jog, centre of the platter: pinch stops the track like a hand on vinyl, moving up and down scratches, letting go keeps playing</li><li>Jog, outer ring: while playing it briefly speeds up or slows down to line up beats; when stopped it moves through the track</li></ul></div>
     <div><h3>Hot cues and loops</h3><p>Pinching an empty hot cue saves the current position, snapped to the nearest beat. Pinching a saved hot cue jumps to it and starts playing. Holding a pinch for a second deletes it. The loop buttons (1, 2, 4, 8 beats) lock a loop starting on the current beat. Pinch the same size again to release it, or another size to change the length. ½ and ×2 halve or double an active loop, anywhere from 1/32 of a beat to 32 beats (hold to repeat). Loops need the track's BPM to be known.</p></div>
-    <div><h3>Pad FX and auto mix</h3><p>The small FX button next to the hot cues switches the pads to ECHO, REVERB, FLANGER and ROLL. An effect runs while you hold the pinch; move your hand up or down to change the amount (for ROLL, the loop length). Echo and reverb tails ring out after you let go, and ROLL resumes where the track would have been. AUTO MIX in the mixer syncs the next deck, starts it from its cue on the next bar, crossfades over the chosen number of bars and swaps the bass halfway. Press it again, or grab the crossfader, to stop.</p></div>
+    <div><h3>Pad FX and auto mix</h3><p>The small FX button next to the hot cues switches the pads to ECHO, REVERB, FLANGER and ROLL. An effect runs while you hold the pinch; move your hand up or down to change the amount (for ROLL, the loop length). Echo and reverb tails ring out after you let go, and ROLL resumes where the track would have been. AUTO MIX in the mixer syncs the next deck, starts it from its cue on the next bar, crossfades over the chosen number of bars, hands the bass over gradually in the middle, and glides the crossfader back to the centre at the end. Press it again, or grab the crossfader, to stop.</p></div>
     <div><h3>KEY LOCK</h3><p>When it's on, changing the tempo doesn't change the pitch, so vocals don't turn into chipmunks. Big tempo changes add a slight chorus colour and about 25 ms of latency.</p></div>
     <div><h3>CUE, Auto Cue and browser</h3><p>When the deck sits on its cue point, holding CUE plays from it and releasing jumps back. Pressing ▶ while holding, or dragging the pinch from CUE onto ▶ and letting go there, keeps it playing. When the deck is stopped elsewhere, CUE sets a new cue point there. Auto Cue puts every new track on its first sound. At the top of the mixer, ▲▼ step through the library (hold to scroll fast) and LOAD A / LOAD B load the selected track. A quick double pinch on a control resets it to its default.</p></div>
     <div><h3>Headphones (CUE)</h3><p>Pick your AirPods under "Headphones" and the computer speakers or wired output under "Speakers / mix". The CUE buttons in the mixer send a channel to the headphones before its volume fader, so you can prepare the next track without the room hearing it. The CUE↔MIX slider sets how much of the mix you also hear in the headphones. Without AirPods, Split Cue plays the cue in the left ear and the mix in the right.</p></div>
@@ -490,8 +490,9 @@ const other = d => d === decks.A ? decks.B : decks.A;
 let xfade = 0.5;
 function applyXfade() {
   if (!ac) return; const t = ac.currentTime;
-  decks.A.xf.gain.setTargetAtTime(Math.cos(xfade * Math.PI / 2), t, 0.01);
-  decks.B.xf.gain.setTargetAtTime(Math.sin(xfade * Math.PI / 2), t, 0.01);
+  // DJ curve: each side stays at full level up to the centre, then fades out smoothly past it
+  decks.A.xf.gain.setTargetAtTime(xfade <= 0.5 ? 1 : Math.cos((xfade - 0.5) * Math.PI), t, 0.01);
+  decks.B.xf.gain.setTargetAtTime(xfade >= 0.5 ? 1 : Math.cos((0.5 - xfade) * Math.PI), t, 0.01);
 }
 
 /* ---------- BPM + beat-phase detection ---------- */
@@ -620,7 +621,7 @@ function automixToggle() {
   to.pos = to.cue;
   const beats = !!(from.bpm && to.bpm);
   if (beats) { to.sync = true; from.sync = false; updateSync(); }
-  setCtl(to.name + 'low', -1);
+  setCtl(to.name + 'low', -1); setCtl('xf', from === decks.A ? 0 : 1);   // park on the outgoing side (inaudible change: that side is at full)
   let wait = 0;
   if (beats) {
     const p = 60 / from.bpm, t = from.time(), bar = 4 * p;
@@ -640,13 +641,22 @@ function automixTick() {
   }
   if (grabs.size && [...grabs.values()].some(gr => gr.c.id === 'xf')) { automixEnd(false); setStatus('Auto mix stopped: crossfader taken over'); return; }
   const f = Math.min(1, (now - am.t0) / am.dur), e = f * f * (3 - 2 * f);
-  setCtl('xf', am.xf0 + (1 - 2 * am.xf0) * e);
-  if (!am.swapped && f >= 0.5) { am.swapped = true; setCtl(am.to.name + 'low', 0); setCtl(am.from.name + 'low', -1); }
-  if (f >= 1) automixEnd(true);
+  if (am.back == null) {
+    setCtl('xf', am.xf0 + (1 - 2 * am.xf0) * e);
+    // gradual bass swap across the middle 40% of the mix
+    const w0 = Math.max(0, Math.min(1, (f - 0.3) / 0.4)), w = w0 * w0 * (3 - 2 * w0);
+    setCtl(am.to.name + 'low', -1 + w); setCtl(am.from.name + 'low', -w);
+    if (f >= 1) { am.from.pause(); setCtl(am.from.name + 'low', 0); am.back = now; am.backDur = am.beats ? 4 * 60 / (am.to.bpm * am.to.rate) : 1.5; }
+  } else {
+    // old deck is stopped: glide the crossfader back to the centre over one bar (no level change on the live side)
+    const g0 = Math.min(1, (now - am.back) / am.backDur), ge = g0 * g0 * (3 - 2 * g0), edge = 1 - am.xf0;
+    setCtl('xf', edge + (0.5 - edge) * ge);
+    if (g0 >= 1) automixEnd(true);
+  }
 }
 function automixEnd(done) {
   const a = am; am = null; if (!a) return;
-  if (done) { a.from.pause(); setCtl(a.from.name + 'low', 0); a.to.sync = false; setStatus(`Auto mix done: deck ${a.to.name} is live`); }
+  if (done) { a.from.pause(); setCtl(a.from.name + 'low', 0); setCtl(a.to.name + 'low', 0); setCtl('xf', 0.5); a.to.sync = false; setStatus(`Auto mix done: deck ${a.to.name} is live, crossfader back in the centre`); }
   else { setCtl(a.to.name + 'low', 0); setCtl(a.from.name + 'low', 0); }
 }
 function updateSync() {
