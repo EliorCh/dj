@@ -132,6 +132,8 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
     <div class="grp">
       <label class="sel">Speakers / mix <select id="outMain"><option value="">Default</option></select></label>
       <label class="sel">Headphones (CUE) <select id="outHp"><option value="">Off</option></select></label>
+      <button id="findOut">Find outputs (AirPods)</button>
+      <button id="hpTest">Test headphones</button>
     </div>
     <div class="grp">
       <label class="rng">CUE <input type="range" id="hpMix" min="0" max="1" step="0.01" value="0.5" aria-label="Headphone cue / mix balance"> MIX</label>
@@ -165,7 +167,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
     <div><h3>Pad FX and auto mix</h3><p>The small FX button next to the hot cues switches the pads to ECHO, REVERB, FLANGER and ROLL. An effect runs while you hold the pinch; move your hand up or down to change the amount (for ROLL, the loop length). Echo and reverb tails ring out after you let go, and ROLL resumes where the track would have been. AUTO MIX in the mixer syncs the next deck, starts it from its cue on the next bar, crossfades over the chosen number of bars, hands the bass over gradually in the middle, and glides the crossfader back to the centre at the end. Press it again, or grab the crossfader, to stop.</p></div>
     <div><h3>KEY LOCK</h3><p>When it's on, changing the tempo doesn't change the pitch, so vocals don't turn into chipmunks. Big tempo changes add a slight chorus colour and about 25 ms of latency.</p></div>
     <div><h3>CUE, Auto Cue and browser</h3><p>When the deck sits on its cue point, holding CUE plays from it and releasing jumps back. Pressing ▶ while holding, or dragging the pinch from CUE onto ▶ and letting go there, keeps it playing. When the deck is stopped elsewhere, CUE sets a new cue point there. Auto Cue puts every new track on its first sound. At the top of the mixer, ▲▼ step through the library (hold to scroll fast) and LOAD A / LOAD B load the selected track. A quick double pinch on a control resets it to its default.</p></div>
-    <div><h3>Headphones (CUE)</h3><p>Pick your AirPods under "Headphones" and the computer speakers or wired output under "Speakers / mix". The CUE buttons in the mixer send a channel to the headphones before its volume fader, so you can prepare the next track without the room hearing it. The CUE↔MIX slider sets how much of the mix you also hear in the headphones. Without AirPods, Split Cue plays the cue in the left ear and the mix in the right.</p></div>
+    <div><h3>Headphones (CUE)</h3><p>If the AirPods are missing from the list, click "Find outputs" once (Chrome only lists them after the microphone is allowed). Pick your AirPods under "Headphones" and the computer speakers or wired output under "Speakers / mix". The CUE buttons in the mixer send a channel to the headphones before its volume fader, so you can prepare the next track without the room hearing it. The CUE↔MIX slider sets how much of the mix you also hear in the headphones. Without AirPods, Split Cue plays the cue in the left ear and the mix in the right.</p></div>
     <div><h3>SYNC</h3><p>SYNC on one deck locks it to the other: its tempo follows the other deck's BPM and the beats are phase-aligned. Moving the tempo fader by hand turns SYNC off. The four dots next to the BPM show which beat of the bar you're on.</p></div>
     <div><h3>Desk View</h3><p>On a Mac using an iPhone as a webcam (Continuity Camera) or a 12MP Center Stage camera, open Desk View, click "Desk View" here and pick its window. The picture becomes a top-down view of the desk and mirroring turns off automatically.</p></div>
   </section>
@@ -236,6 +238,9 @@ async function listOutputs() {
   $('outHp').innerHTML = '<option value="">Off</option><option value="split">Split Cue (one pair: left CUE, right mix)</option>' + outs.filter(d => d.deviceId !== 'default').map(opt).join('');
   if ([...$('outMain').options].some(o => o.value === curM)) $('outMain').value = curM;
   if ([...$('outHp').options].some(o => o.value === curH)) $('outHp').value = curH;
+  const real = outs.filter(d => !['default', 'communications', ''].includes(d.deviceId));
+  if (!real.length && 'setSinkId' in HTMLMediaElement.prototype) $('hpnote').textContent = 'Chrome only lists headphones such as AirPods after the microphone has been allowed once. Click "Find outputs": the mic is closed straight away and nothing is recorded.';
+  else if (real.length) $('hpnote').textContent = 'AirPods lag by about 0.2 s. To hear the speakers in sync with them, raise "Speaker delay".';
   if (!outs.length || !('setSinkId' in HTMLMediaElement.prototype)) $('hpnote').textContent = 'This browser can\'t choose an audio output. It works in Chrome. Split Cue works either way.';
 }
 const decoder = new OfflineAudioContext(1, 1, 44100);
@@ -1350,6 +1355,24 @@ $('demos').addEventListener('click', async () => { await initAudio(); await Prom
 $('skel').addEventListener('click', e => { showSkel = !showSkel; e.target.classList.toggle('on', showSkel); });
 $('outMain').addEventListener('change', async e => { if (ac && ac.setSinkId) { try { await ac.setSinkId(e.target.value === 'default' ? '' : e.target.value); setStatus('Mix now goes to ' + e.target.selectedOptions[0].textContent); } catch (err) { setStatus('Could not move the mix to that output'); } } });
 $('outHp').addEventListener('change', e => setHpOut(e.target.value));
+async function findOutputs() {
+  // Chrome exposes non-default outputs only after a microphone grant; open the mic for an instant and close it
+  try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); }
+  catch (e) { setStatus('Microphone permission was refused, so Chrome keeps the output list hidden (' + e.name + ')'); return; }
+  await listOutputs();
+  const names = [...$('outHp').options].slice(2).map(o => o.textContent);
+  setStatus(names.length ? 'Outputs found: ' + names.join(', ') : 'No extra outputs found. Are the AirPods connected to this Mac?');
+}
+$('findOut').addEventListener('click', findOutputs);
+$('hpTest').addEventListener('click', async () => {
+  if (!ac || !hp.out) { setStatus('Click Start first'); return; }
+  if (!$('outHp').value) { setStatus('Choose a headphone output first'); return; }
+  try { await hp.el.play(); } catch (e) {}
+  const t = ac.currentTime, o = ac.createOscillator(), g2 = ac.createGain();
+  o.frequency.value = 880; g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(0.4, t + 0.02); g2.gain.setValueAtTime(0.4, t + 0.35); g2.gain.linearRampToValueAtTime(0, t + 0.4);
+  o.connect(g2); g2.connect(hp.split ? hp.l : hp.out); o.start(t); o.stop(t + 0.45);
+  setStatus('Beep sent to the headphones only. If you heard it from the speakers, the mix and headphones are on the same device.');
+});
 $('hpMix').addEventListener('input', e => setHpMix(+e.target.value));
 $('hpVol').addEventListener('input', e => { if (hp.out) hp.out.gain.value = +e.target.value; });
 $('spkDelay').addEventListener('input', e => { $('spkD').textContent = e.target.value + 'ms'; if (spk) spk.delayTime.setTargetAtTime(+e.target.value / 1000, ac.currentTime, 0.02); });
