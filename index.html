@@ -35,6 +35,7 @@ h1 span{color:var(--a)}h1 b{color:var(--b);font-weight:800}
 .scard p{margin:0 0 10px;color:#c6cad8;font-size:15px}
 .scard ul{margin:0;padding-left:18px;color:#c6cad8;font-size:15px}.scard li{margin:3px 0}
 .scard .grp{margin-bottom:8px}
+.sline{min-height:1.4em;margin:-6px 0 12px;color:var(--hot);font-size:14px;font-weight:600}
 .sstat.off{color:var(--dim)!important}.sstat.wait{color:var(--hot)!important}
 #sPrev{display:block;width:100%;max-height:200px;aspect-ratio:16/9;margin-top:8px;border-radius:10px;background:#000;box-shadow:inset 0 0 0 1px #2a2f40}
 #sPrev[hidden]{display:none}
@@ -96,6 +97,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
 <div id="setup" role="dialog" aria-labelledby="setupT">
   <div class="sbox">
     <div class="shead"><h2 id="setupT"><span>DJ</span> <b>Cam</b> Controller · setup</h2><button id="go" class="go">Start</button></div>
+    <p id="sStatus" class="sline" aria-live="polite"></p>
     <div class="sgrid">
       <section class="scard"><h3><i>1</i>Music</h3>
         <p>Pick a folder or a few tracks. BPM and waveforms are analysed on this computer; nothing is uploaded. Skip this to start with two demo loops.</p>
@@ -228,7 +230,7 @@ const $ = s => document.getElementById(s);
 const video = $('video'), cv = $('cv'), g = cv.getContext('2d'), statusEl = $('status');
 let W = 0, H = 0, DPR = 1, showSkel = true, mirror = true;
 let statusHold = 0;
-const setStatus = t => { statusEl.textContent = t; statusHold = performance.now() + 6000; };
+const setStatus = t => { statusEl.textContent = t; statusHold = performance.now() + 6000; const s = document.getElementById('sStatus'); if (s) s.textContent = t; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------- audio ---------- */
@@ -1463,9 +1465,10 @@ async function findOutputs() {
 }
 $('findOut').addEventListener('click', findOutputs);
 $('hpTest').addEventListener('click', async () => {
-  if (!ac || !hp.out) { setStatus('Click Start first'); return; }
-  if (!$('outHp').value) { setStatus('Choose a headphone output first'); return; }
-  try { await hp.el.play(); } catch (e) {}
+  if (!$('outHp').value) { setStatus('Choose a headphone output first (click "Find outputs" if the AirPods are missing)'); return; }
+  await initAudio(); await ac.resume();          // works from the setup screen too, before Start
+  await setHpOut($('outHp').value);
+  try { await hp.el.play(); } catch (e) { setStatus('The browser blocked headphone playback (' + e.name + ')'); return; }
   const t = ac.currentTime, o = ac.createOscillator(), g2 = ac.createGain();
   o.frequency.value = 880; g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(0.4, t + 0.02); g2.gain.setValueAtTime(0.4, t + 0.35); g2.gain.linearRampToValueAtTime(0, t + 0.4);
   o.connect(g2); g2.connect(hp.split ? hp.l : hp.out); o.start(t); o.stop(t + 0.45);
