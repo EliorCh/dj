@@ -644,7 +644,7 @@ async function analyzeWave(buf) {
   const f = (type, fr, q, ch) => { const b = o.createBiquadFilter(); b.type = type; b.frequency.value = fr; b.Q.value = q; s.connect(b); b.connect(m, 0, ch); };
   f('lowpass', 200, 0.7, 0); f('bandpass', 1000, 0.6, 1); f('highpass', 3000, 0.7, 2);
   m.connect(o.destination); s.start();
-  const r = await o.startRendering(), fps = 100, hop = Math.floor(sr / fps), n = Math.floor(len / hop);
+  const r = await o.startRendering(), hop = Math.floor(sr / 100), fps = sr / hop, n = Math.floor(len / hop);   // exact frame rate (110 samples = 100.23 fps), or the picture drifts against the beat grid
   const bands = [0, 1, 2].map(c => {
     const x = r.getChannelData(c), a = new Float32Array(n); let mx = 1e-6;
     for (let i = 0; i < n; i++) { let e = 0; for (let j = i * hop, k = j + hop; j < k; j++) e += x[j] * x[j]; a[i] = Math.sqrt(e / hop); if (a[i] > mx) mx = a[i]; }
