@@ -46,6 +46,7 @@ h1 span{color:var(--a)}h1 b{color:var(--b);font-weight:800}
 #sPrev{display:block;width:100%;max-height:200px;aspect-ratio:16/9;margin-top:8px;border-radius:10px;background:#000;box-shadow:inset 0 0 0 1px #2a2f40}
 #sPrev[hidden]{display:none}
 .sstat{color:var(--ok,#7cff6b)!important;font-weight:600;font-size:14px!important;margin:4px 0 0!important}
+.ghostlink{background:none;box-shadow:none;color:var(--a);padding:4px 0;min-height:32px;font-weight:600;text-decoration:underline}
 .chk{display:flex;gap:8px;align-items:center;color:#c6cad8;font-size:14px;margin-top:4px}.chk input{width:18px;height:18px;accent-color:var(--a)}
 #start p{margin:0;color:var(--dim);max-width:46ch}
 #pair{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#07080dd9;padding:16px}
@@ -115,7 +116,8 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
         <div class="grp" id="sCamSlot"><button id="sCamAllow">Allow camera</button><button id="sQR">Phone via QR</button></div>
         <p class="sstat off" id="sCam">No camera connected yet</p>
         <canvas id="sPrev" hidden aria-label="Camera preview"></canvas>
-        <button id="sArea">Set play area (table corners)</button>
+        <label class="chk"><input type="checkbox" id="sAreaCal"> Mark the play area with my hands after starting (pinch at 4 corners)</label>
+        <button id="sArea" class="ghostlink">…or drag the corners with the mouse now</button>
         <label class="chk"><input type="checkbox" id="sCalib"> Calibrate my pinch after starting (10 seconds)</label>
       </section>
       <section class="scard"><h3><i>3</i>Sound</h3>
@@ -993,13 +995,14 @@ function calibSample(r) {
 function finishCalib() {
   const hi = pct(calibRun.pin, 0.9), lo = pct(calibRun.rel, 0.1), gap = lo - hi;
   calibRun = null; $('calib').classList.remove('on');
+  if (pendingArea) { pendingArea = false; setTimeout(startAreaCal, 1200); }
   if (gap < 0.04) { setStatus('Calibration failed: pinch and relaxed hand looked almost the same. Try again with your hand closer to the camera.'); return; }
   calib = { on: +(hi + gap * 0.4).toFixed(3), off: +(hi + gap * 0.75).toFixed(3), custom: true };
   try { localStorage.setItem('djcam-calib', JSON.stringify(calib)); } catch (e) {}
   $('calib').textContent = 'Calibrate pinch ✓';
   setStatus(`Calibration saved. Pinch grabs below ${calib.on} and releases above ${calib.off} (your relaxed hand: ${lo.toFixed(2)}, pinch: ${hi.toFixed(2)})`);
 }
-let handSeq = 0, dblReset = true;
+let handSeq = 0, dblReset = true, pendingArea = false;
 try { dblReset = localStorage.getItem('djcam-dbl') !== '0'; } catch (e) {}
 function matchHands(list) {
   // MediaPipe's left/right labels can flip between frames; follow each hand by where its wrist was last frame instead
@@ -1476,7 +1479,7 @@ $('aeFull').addEventListener('click', () => { area = null; updateAreaH(); saveAr
 $('aeCancel').addEventListener('click', () => { $('areaEd').hidden = true; });
 $('areaBtn').addEventListener('click', startAreaCal);
 $('areaFine').addEventListener('click', openAreaEditor);
-$('sArea').addEventListener('click', () => { if (landmarker) { $('go').click(); setTimeout(startAreaCal, 300); } else openAreaEditor(); });
+$('sArea').addEventListener('click', () => { openAreaEditor(); });
 $('rot').addEventListener('click', () => setRot((rot + 90) % 360, true));
 
 /* ---------- phone as camera (WebRTC via PeerJS; video goes directly over the local network) ---------- */
@@ -1600,7 +1603,7 @@ $('setupBtn').addEventListener('click', openSetup);
 setTimeout(() => { openSetup(); listOutputs().catch(() => {}); });   // after the whole script (library etc.) is initialised
 $('go').addEventListener('click', async () => {
   sendHome(); $('setup').hidden = true; window.scrollTo(0, 0);
-  if (started) return;
+  if (started) { if ($('sAreaCal').checked && landmarker) { $('sAreaCal').checked = false; setTimeout(startAreaCal, 300); } return; }
   started = true; $('go').textContent = 'Done';
   await initAudio(); await ac.resume();
   setStatus('Loading decks…');
@@ -1620,7 +1623,9 @@ $('go').addEventListener('click', async () => {
     try { landmarker = await HandLandmarker.createFromOptions(fs, opts('GPU')); }
     catch (e) { landmarker = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
     setStatus('Ready. Raise a hand in front of the camera');
+    pendingArea = $('sAreaCal').checked;
     if ($('sCalib').checked) setTimeout(() => $('calib').click(), 600);
+    else if (pendingArea) { pendingArea = false; setTimeout(startAreaCal, 600); }
   } catch (e) { console.error(e); setStatus('Could not load the hand model (needs internet). You can still use the mouse.'); }
 });
 
