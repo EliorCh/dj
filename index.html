@@ -635,17 +635,27 @@ async function analyzeWave(buf) {
   waveCache.set(buf, w); return w;
 }
 let autoCue = true;
+/* Auto Cue: the first real hit, not the first faint sound. Weight the bass (usually the kick), find the first frame
+   that reaches the level of the track's strong peaks, walk back to where that attack starts, then snap to the beat grid. */
+function firstHit(w, bpm, b0) {
+  const n = w.n, s = new Float32Array(n);
+  for (let i = 0; i < n; i++) s[i] = w.lo[i] + 0.5 * w.mi[i] + 0.3 * w.hi[i];
+  const peak = [...s].sort((x, y) => x - y)[Math.floor(n * 0.95)] || 1;
+  let i = 0; while (i < n && s[i] < peak * 0.6) i++;
+  if (i >= n) return 0;
+  while (i < n - 1 && s[i + 1] > s[i]) i++;                 // climb to the top of that first peak
+  let a = i; while (a > 0 && i - a < 15 && s[a - 1] < s[a] && s[a - 1] > peak * 0.05) a--;   // back to the start of the attack
+  let t = a / w.fps;
+  if (bpm) { const p = 60 / bpm, q = b0 + Math.round((t - b0) / p) * p; if (q >= 0 && Math.abs(q - t) < 0.06) t = q; }
+  return Math.max(0, t);
+}
 async function prepDeck(d) {
   const buf = d.buffer; if (!buf) return;
   let w; try { w = await analyzeWave(buf); } catch (e) { return; }
   if (d.buffer !== buf) return;
   d.wave = w;
   if (autoCue && !d.loop && !d.playing && d.pos === 0 && d.cue === 0) {
-    const sum = new Float32Array(w.n); for (let i = 0; i < w.n; i++) sum[i] = w.lo[i] + w.mi[i] + w.hi[i];
-    const loud = [...sum].sort((x, y) => x - y)[Math.floor(w.n * 0.9)] || 1;   // threshold relative to the track's own loudness
-    let first = 0; for (let i = 0; i < w.n; i++) if (sum[i] > loud * 0.25) { first = Math.max(0, i - 2) / w.fps; break; }
-    if (d.bpm) { const p = 60 / d.bpm, q = d.b0 + Math.round((first - d.b0) / p) * p; if (Math.abs(q - first) < 0.08 && q >= 0) first = q; }
-    d.cue = d.pos = first;
+    d.cue = d.pos = firstHit(w, d.bpm, d.b0);
   }
 }
 const demoBuf = {};
