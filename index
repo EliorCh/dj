@@ -1,0 +1,2418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DJ Cam Controller</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080d;--panel:#11131c;--line:#2a2f40;--ink:#eef0f6;--dim:#8a90a6;--a:#21d4fd;--b:#ff3d8b;--hot:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,system-ui,sans-serif}
+header{padding:10px 12px 8px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(20px,2.2vw,26px);font-weight:800;letter-spacing:-.01em}
+h1 span{color:var(--a)}h1 b{color:var(--b);font-weight:800}
+#status{color:var(--dim);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrap{padding:0 12px}
+:root{--wfh:clamp(56px,9vh,110px);--cw:calc(100vw - 24px);--avail:calc(100svh - var(--wfh) - 66px)}
+#play #wf{display:block;width:100%;height:var(--wfh);margin:0 auto 8px;background:#05060a;border-radius:12px;box-shadow:0 0 0 1px #222634}
+.stage{position:relative;width:100%;height:clamp(calc(var(--cw) / 2.4), var(--avail), calc(var(--cw) / 1.45));margin:0 auto;background:#000;overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px #222634,0 20px 60px #0008}
+.stage video{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#start{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;text-align:center;padding:20px;background:radial-gradient(circle at 30% 40%,#21d4fd33,transparent 50%),radial-gradient(circle at 70% 60%,#ff3d8b33,transparent 50%),#07080dee;z-index:2}
+#play:fullscreen{background:var(--bg);display:flex;flex-direction:column;padding:8px;--cw:calc(100vw - 16px);--avail:calc(100vh - var(--wfh) - 24px)}
+#areaEd{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+#areaEd[hidden]{display:none}
+.aebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--panel)}
+.aebar p{margin:0;max-width:80ch;color:#c6cad8;font-size:15px}.aebar .go{padding:10px 34px;font-size:18px}
+#aeC{flex:1;width:100%;min-height:0;touch-action:none;cursor:crosshair}
+#recal{position:absolute;z-index:3;top:12px;left:50%;transform:translateX(-50%);width:min(92%,760px);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;background:#1b1810f2;color:#ffd23f;border-radius:12px;padding:10px 14px;box-shadow:0 0 0 1px #ffd23f66,0 10px 30px #000a;font-weight:600;font-size:15px}
+#recal[hidden]{display:none}#recal span{flex:1 1 320px}
+#setup{position:fixed;inset:0;z-index:30;overflow:auto;padding:24px 16px;background:radial-gradient(circle at 20% 10%,#21d4fd22,transparent 40%),radial-gradient(circle at 85% 90%,#ff3d8b22,transparent 40%),#07080df5}
+#setup[hidden]{display:none}
+.sbox{max-width:1100px;margin:0 auto}
+.shead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.shead h2{margin:0;font-size:clamp(22px,2.6vw,30px);font-weight:800}.shead h2 span{color:var(--a)}.shead h2 b{color:var(--b)}
+.sfoot{display:grid;justify-items:center;gap:6px;margin:14px 0 4px}.sfoot p{margin:0;color:var(--dim);font-size:14px;text-align:center}
+.go{font-size:20px;padding:12px 40px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;box-shadow:none}
+#setup{display:flex}#setup[hidden]{display:none}
+.sbox{width:100%;max-width:860px;margin:auto;display:flex;flex-direction:column;max-height:100%}
+.sgrid{display:block;flex:1;min-height:0;overflow:auto}
+.sgrid .scard{display:none}.sgrid .scard.on{display:block;font-size:16px;padding:20px 22px}
+.scard.on h3{font-size:22px}.scard.on p,.scard.on li{font-size:16px}
+.steps{list-style:none;display:flex;gap:6px;padding:0;margin:0 0 12px;counter-reset:s}
+.steps li{flex:1}.steps button{width:100%;display:flex;align-items:center;gap:8px;justify-content:center;font-size:15px;color:var(--dim)}
+.steps button i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#2a2f40;color:var(--ink);font-size:13px;font-weight:800}
+.steps .done button{color:var(--ink)}.steps .done button i{background:#7cff6b;color:#07080d}
+.steps .cur button{color:#fff;box-shadow:inset 0 0 0 2px var(--a)}.steps .cur button i{background:var(--a);color:#07080d}
+#setup{padding:18px 16px;overflow:hidden}
+.sbox{height:100%;max-height:100%;margin:0 auto}
+.shead,.steps,.sline,.sfoot{flex:none}
+.sgrid{overflow:hidden}
+.sgrid .scard.on{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.scard.on>*{flex:none}
+.snav{display:grid;grid-template-columns:1fr 240px 1fr;gap:12px;align-items:center}
+.snav #sBack{justify-self:end;min-width:120px}.snav #sSkip{justify-self:start}
+.snext{display:grid}.snext .go{grid-area:1/1;width:240px}
+
+.scard{background:var(--panel);border-radius:14px;padding:16px 18px;box-shadow:inset 0 0 0 1px #2a2f40}
+.scard h3{margin:0 0 6px;font-size:18px;display:flex;align-items:center;gap:10px}
+.scard h3 i{font-style:normal;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--a);color:#07080d;font-size:14px;font-weight:800}
+.scard p{margin:0 0 10px;color:#c6cad8;font-size:15px}
+.scard ul{margin:0;padding-left:18px;color:#c6cad8;font-size:15px}.scard li{margin:3px 0}
+.scard .grp{margin-bottom:8px}
+.sline{min-height:1.4em;margin:-6px 0 12px;color:var(--hot);font-size:14px;font-weight:600}
+.sstat.off{color:var(--dim)!important}.sstat.wait{color:var(--hot)!important}
+#sPrev{display:block;flex:1 1 auto!important;min-height:0;height:auto;width:100%;margin-top:8px;border-radius:10px;background:#000;box-shadow:inset 0 0 0 1px #2a2f40}
+#sPrev[hidden]{display:none}
+.sstat{color:var(--ok,#7cff6b)!important;font-weight:600;font-size:14px!important;margin:4px 0 0!important}
+.ghostlink{background:none;box-shadow:none;color:var(--a);padding:4px 0;min-height:32px;font-weight:600;text-decoration:underline}
+.chk{display:flex;gap:8px;align-items:center;color:#c6cad8;font-size:14px;margin-top:4px}.chk input{width:18px;height:18px;accent-color:var(--a)}
+#start p{margin:0;color:var(--dim);max-width:46ch}
+#pair{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:#07080dd9;padding:16px}
+#pair[hidden]{display:none}
+#pair .card{background:var(--panel);border-radius:16px;padding:20px;width:min(100%,460px);box-shadow:0 0 0 1px #2a2f40,0 30px 80px #000a}
+#pair h2{margin:0 0 12px;font-size:22px}
+#pair .qr{background:#fff;border-radius:12px;padding:12px;width:min(100%,260px);margin:0 auto 12px}
+#pair .qr img{display:block;width:100%;height:auto;image-rendering:pixelated}
+#pair ol{margin:0 0 12px;padding-inline-start:20px;color:#c6cad8;font-size:15px}
+#pair .url{display:grid;gap:4px;font-size:14px;color:var(--dim);margin-bottom:6px}
+#pair .url input{font:15px Heebo,sans-serif;padding:8px 10px;border-radius:8px;border:0;background:#07080d;color:var(--ink);box-shadow:inset 0 0 0 1px #2a2f40;min-height:40px}
+#pair .pnote{color:var(--hot);font-size:13px;margin:0 0 10px;min-height:1em}
+button,.file,select,input[type=search]{font:600 15px Heebo,sans-serif;border:0;border-radius:10px;padding:9px 16px;min-height:44px;cursor:pointer;color:var(--ink);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+select{padding-right:34px;text-overflow:ellipsis}
+input[type=search]{cursor:text;font-weight:400;font-size:16px;min-width:min(100%,220px)}
+button:focus-visible,.file:focus-within,select:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button.on{box-shadow:inset 0 0 0 2px var(--hot);color:var(--hot)}
+#go{font-size:20px;padding:14px 34px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;box-shadow:none}
+.bar{width:100%;margin:12px auto;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.grp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin:10px 0}
+.pcard{background:var(--panel);border-radius:14px;padding:10px 14px 12px;box-shadow:inset 0 0 0 1px #1d2130;display:flex;flex-direction:column;gap:8px}
+.pcard button.rec{background:#ff4d4d;color:#fff;border-color:#ff4d4d}
+.pcard h4{margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+#audioCard{grid-column:span 2}@media(max-width:700px){#audioCard{grid-column:auto}}
+@media(min-width:1250px){.panels{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr)}#audioCard{grid-column:auto;order:4}}
+header{align-items:center}#status{flex:1;text-align:right}.hbtn{display:flex;gap:8px}.hbtn button{min-height:38px;padding:6px 14px}
+.sel,.rng{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--dim);font-weight:600}
+.sel select{max-width:260px}
+.rng input{accent-color:var(--a);width:120px;min-height:32px}
+.rng output{min-width:4.5ch;color:var(--ink);font-variant-numeric:tabular-nums}
+.hpnote{flex-basis:100%;margin:0;color:var(--dim);font-size:13px}
+.file{display:inline-flex;align-items:center;gap:6px}
+.file.a{box-shadow:inset 0 0 0 1px var(--a)}.file.b{box-shadow:inset 0 0 0 1px var(--b)}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.lib{width:100%;margin:6px auto 18px;background:var(--panel);border-radius:14px;box-shadow:inset 0 0 0 1px #1d2130;padding:14px 16px}
+.lib h2{margin:0;font-size:20px}
+.lib .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.lib .note{color:var(--dim);font-size:14px;margin:0}
+.tbl{position:relative;max-height:340px;overflow:auto;border-radius:10px;box-shadow:inset 0 0 0 1px #1d2130}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{position:sticky;top:0;background:#171a26;text-align:start;font-weight:600;color:var(--dim);padding:8px 12px;cursor:pointer;white-space:nowrap}
+td{padding:6px 12px;border-top:1px solid #1d2130}
+td.n{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.t{overflow-wrap:anywhere}
+td.act{white-space:nowrap;text-align:right}
+td .bpm{min-height:34px;padding:2px 10px;font-variant-numeric:tabular-nums;font-weight:600}
+td.act button{min-height:34px;padding:4px 12px;font-size:14px;margin-inline-start:4px}
+td.act .a{color:var(--a)}td.act .b{color:var(--b)}
+tr.cur td{background:#ffffff08}
+tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
+.empty{padding:24px;text-align:center;color:var(--dim)}
+.help{width:100%;margin:8px auto 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.help div{background:var(--panel);border-radius:12px;padding:14px 16px;box-shadow:inset 0 0 0 1px #1d2130}
+.help h3{margin:0 0 6px;font-size:17px}
+.help p,.help li{margin:0;color:#c6cad8;font-size:15px}
+.help ul{margin:0;padding-inline-start:18px}
+/* Club night: pure black, one acid colour, tall condensed type, flat and square */
+html[data-theme=night]{--bg:#000;--panel:#0b0b0b;--line:#2a2a2a;--ink:#f2f2f2;--dim:#6f6f6f;--a:#d7ff3b;--b:#ff5c00;--hot:#d7ff3b}
+html[data-theme=night] body{font-family:Heebo,system-ui,sans-serif}
+html[data-theme=night] h1,html[data-theme=night] h2,html[data-theme=night] h3,html[data-theme=night] h4,html[data-theme=night] button,html[data-theme=night] .file,html[data-theme=night] .steps{font-family:"Barlow Condensed","Oswald","Arial Narrow",sans-serif}
+html[data-theme=night] .tile span,html[data-theme=night] #setup #audioCtl>button span{font-size:19px;letter-spacing:.05em}
+html[data-theme=night] .ghostlink{background:none;box-shadow:none}
+html[data-theme=night] h1,html[data-theme=night] .shead h2,html[data-theme=night] .pcard h4{text-transform:uppercase;letter-spacing:.04em}
+html[data-theme=night] .stage{background:#000;box-shadow:0 0 0 1px #2a2a2a}
+html[data-theme=night] #play #wf{background:#000;box-shadow:0 0 0 1px #2a2a2a}
+html[data-theme=night] button,html[data-theme=night] .file,html[data-theme=night] select{font-family:inherit;text-transform:uppercase;letter-spacing:.05em;border-radius:0;box-shadow:inset 0 0 0 1px #3a3a3a;background:#0b0b0b}
+html[data-theme=night] select{text-transform:none;letter-spacing:0}
+html[data-theme=night] button.on{box-shadow:inset 0 0 0 2px #d7ff3b;color:#d7ff3b}
+html[data-theme=night] .go,html[data-theme=night] #go{background:#d7ff3b;color:#000}
+html[data-theme=night] .pcard,html[data-theme=night] .scard,html[data-theme=night] .lib,html[data-theme=night] .help div,html[data-theme=night] #pair .card{border-radius:0;box-shadow:inset 0 0 0 1px #2a2a2a}
+html[data-theme=night] #setup{background:#000000f5}
+html[data-theme=night] .steps button i{background:#2a2a2a;border-radius:0}
+html[data-theme=night] th{background:#111}html[data-theme=night] td{border-color:#1e1e1e}
+html[data-theme=night] h1 span,html[data-theme=night] .shead h2 span{color:#d7ff3b}html[data-theme=night] h1 b,html[data-theme=night] .shead h2 b{color:#f2f2f2}
+/* How to play: six animated tiles, in learning order */
+.howto{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:10px;flex:1 1 auto!important;min-height:0}
+.howto li{display:flex;flex-direction:column;gap:2px;min-height:0;background:#0000002e;border-radius:12px;padding:8px 10px 10px;box-shadow:inset 0 0 0 1px var(--line)}
+.howto svg{flex:1 1 auto;min-height:0;width:100%}
+.howto b{font-size:15px;color:var(--ink)}.howto span{font-size:13.5px!important;line-height:1.35;color:var(--dim)}
+.howfoot{margin:8px 0 0!important;font-size:13.5px!important;color:var(--dim)!important;text-align:center}
+.howto .st,.howto .lane{fill:none;stroke:var(--dim);stroke-width:3;stroke-linecap:round}
+.howto .lane{stroke:var(--hot);stroke-width:2;stroke-dasharray:5 4}
+.howto .fx{stroke:var(--ink);stroke-width:7;stroke-linecap:round}
+.howto .knob-ptr{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+.howto .ring,.howto .ring2{fill:none;stroke:var(--ink);stroke-width:3}
+.howto .dot{fill:var(--hot)}
+.howto .chip rect{fill:var(--panel);stroke:var(--hot);stroke-width:2}.howto .chip text{fill:var(--hot);font:700 14px Heebo,sans-serif;text-anchor:middle}
+.howto .btn{fill:var(--panel);stroke:var(--a);stroke-width:2.5}.howto .btnt{fill:var(--ink);font:700 15px Heebo,sans-serif;text-anchor:middle}
+.howto .cap{fill:var(--ink)}
+@media (prefers-reduced-motion:no-preference){
+.howto .th{transform-origin:88px 58px;animation:h-th 2.4s ease-in-out infinite}
+.howto .ix{transform-origin:88px 58px;animation:h-ix 2.4s ease-in-out infinite}
+.howto .ring{animation:h-ring 2.4s ease-in-out infinite}
+@keyframes h-th{0%,25%{transform:rotate(0)}45%,75%{transform:rotate(30deg)}95%,100%{transform:rotate(0)}}
+@keyframes h-ix{0%,25%{transform:rotate(0)}45%,75%{transform:rotate(-36deg)}95%,100%{transform:rotate(0)}}
+@keyframes h-ring{0%,30%{stroke:var(--ink);transform:none}45%,75%{stroke:var(--hot);fill:var(--hot)}95%,100%{stroke:var(--ink);fill:none}}
+.howto .dot.up{animation:h-up 2.8s ease-in-out infinite}
+.howto li:nth-child(2) .knob-ptr{transform-origin:62px 55px;animation:h-knob 2.8s ease-in-out infinite}
+@keyframes h-up{0%,10%{transform:translateY(0)}45%,55%{transform:translateY(-34px)}90%,100%{transform:translateY(30px)}}
+@keyframes h-knob{0%,10%{transform:rotate(0)}45%,55%{transform:rotate(120deg)}90%,100%{transform:rotate(-105deg)}}
+.howto .dot.rs{animation:h-rs 3s ease-in-out infinite}
+.howto .chip{transform-origin:138px 43px;animation:h-chip 3s ease-in-out infinite}
+@keyframes h-rs{0%,15%{transform:translate(0,0)}55%{transform:translate(58px,3px)}62%,80%{transform:translate(58px,3px);opacity:1}90%,100%{transform:translate(0,0);opacity:0}}
+@keyframes h-chip{0%,25%{transform:scale(1)}55%,75%{transform:scale(1.25)}90%,100%{transform:scale(1)}}
+.howto li:nth-child(3) .chip rect{animation:h-chipf 3s ease-in-out infinite}
+@keyframes h-chipf{0%,45%{fill:var(--panel)}55%,78%{fill:var(--hot)}90%,100%{fill:var(--panel)}}
+.howto li:nth-child(3) .chip text{animation:h-chipt 3s ease-in-out infinite}
+@keyframes h-chipt{0%,45%{fill:var(--hot)}55%,78%{fill:var(--bg)}90%,100%{fill:var(--hot)}}
+.howto .ring2{transform-origin:100px 55px;animation:h-press 2.6s ease-in-out infinite}
+@keyframes h-press{0%{transform:translate(-70px,30px)}30%{transform:translate(0,0);stroke:var(--ink)}45%{stroke:var(--hot)}60%,75%{transform:scale(.55);stroke:var(--hot);fill:var(--hot)}90%,100%{transform:translate(-70px,30px)}}
+.howto li:nth-child(4) .btn{animation:h-btn 2.6s ease-in-out infinite}
+@keyframes h-btn{0%,38%{fill:var(--panel);stroke:var(--a)}45%,58%{stroke:var(--hot)}60%,78%{fill:var(--a);stroke:var(--a)}90%,100%{fill:var(--panel)}}
+.howto .disc{transform-origin:100px 55px;animation:h-disc 2.4s ease-in-out infinite}
+.howto .dot.jog{animation:h-jog 2.4s ease-in-out infinite}
+@keyframes h-disc{0%,100%{transform:rotate(0)}30%{transform:rotate(-70deg)}60%{transform:rotate(40deg)}}
+@keyframes h-jog{0%,100%{transform:translateY(0)}30%{transform:translateY(-14px)}60%{transform:translateY(10px)}}
+.howto .c1{animation:h-c1 3s ease-in-out infinite}.howto .c2{animation:h-c2 3s ease-in-out infinite}
+@keyframes h-c1{0%,100%{transform:translateY(-26px)}50%{transform:translateY(30px)}}
+@keyframes h-c2{0%,100%{transform:translateY(30px)}50%{transform:translateY(-26px)}}
+}
+html[data-theme=night] .howto li{border-radius:0}
+@media (max-height:760px){.howto span{display:none}.howto b{font-size:14px}.howto svg{min-height:56px}}
+/* Setup, app style: big tiles with an icon, a short label, and one line of explanation under them */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:4px 0 10px}
+.tile,#setup #audioCtl>button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:112px;padding:14px;font-size:17px;border-radius:14px;text-align:center}
+.tile svg,#setup #audioCtl svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ic{font-style:normal;display:none}#setup .ic{display:block;line-height:0}
+#setup #audioCtl{display:contents}
+#sAudioSlot{grid-template-columns:repeat(2,minmax(0,1fr))}
+#setup #audioCtl .sel{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:8px;min-height:112px;padding:14px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
+#setup #audioCtl .sel select{max-width:none;width:100%;font-size:16px}
+#setup .cap{font-size:14.5px!important;color:var(--dim)!important;margin:0 0 6px!important;max-width:70ch}
+#setup .grp.small button{min-height:38px;padding:6px 14px;font-size:14px}#setup .grp.small .ghostlink{padding:6px 4px}
+#sCamSlot{grid-template-columns:repeat(2,minmax(0,1fr)) auto}.tile[hidden]{display:none!important}
+#setup #sCamSlot select{min-height:112px;border-radius:14px;font-size:16px}#setup #sCamSlot #camref{min-height:112px;width:56px;border-radius:14px;padding:0}
+select{appearance:none;-webkit-appearance:none;padding-right:38px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c6cad8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:16px!important}
+@media (max-height:760px){.tile,#setup #audioCtl>button,#setup #audioCtl .sel,#setup #sCamSlot select,#setup #sCamSlot #camref{min-height:84px}.tile svg,#setup #audioCtl svg{width:28px;height:28px}}
+@media (max-height:680px){.tile,#setup #audioCtl>button{flex-direction:row;min-height:60px!important;padding:10px}#setup #audioCtl .sel{min-height:60px!important;padding:8px 12px;gap:4px}#setup #sCamSlot select,#setup #sCamSlot #camref{min-height:60px!important}#setup .cap{font-size:13px!important;margin-bottom:2px!important}#sPrev{min-height:24px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="setup" role="dialog" aria-labelledby="setupT">
+  <div class="sbox">
+    <div class="shead"><h2 id="setupT"><span>DJ</span> <b>Cam</b> Controller · setup</h2></div>
+    <ol class="steps" id="steps">
+      <li><button data-s="0"><i>1</i>Sound</button></li>
+      <li><button data-s="1"><i>2</i>Music</button></li>
+      <li><button data-s="2"><i>3</i>Camera</button></li>
+      <li><button data-s="3"><i>4</i>How to play</button></li>
+    </ol>
+    <p id="sStatus" class="sline" aria-live="polite"></p>
+    <div class="sgrid">
+      <section class="scard"><h3><i>1</i>Sound</h3>
+        <div id="sAudioSlot" class="tiles"></div>
+        <p class="cap">Speakers play the mix. Headphones are optional: they let you listen to the next track first. AirPods appear after "Find AirPods".</p>
+      </section>
+      <section class="scard"><h3><i>2</i>Music</h3>
+        <div class="tiles">
+          <label class="file tile"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Choose a folder</span><input type="file" id="sdir" webkitdirectory multiple></label>
+          <label class="file tile"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>Pick tracks</span><input type="file" id="sfiles" accept="audio/*" multiple></label>
+        </div>
+        <p class="sstat" id="sMusic">No tracks yet · demo loops will be loaded</p>
+        <p class="cap">Everything is analysed on this computer and nothing is uploaded. Skip to start with two demo loops.</p>
+      </section>
+      <section class="scard"><h3><i>3</i>Camera</h3>
+        <div class="tiles" id="sCamSlot"><button id="sCamAllow" class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span>This computer's camera</span></button><button id="sQR" class="tile"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Phone as camera (QR)</span></button></div>
+        <p class="sstat off" id="sCam">No camera connected yet</p>
+        <p class="sstat off" id="sHT">Hand tracking: loading…</p>
+        <div class="grp small"><button id="sCalBtn" disabled>Calibrate pinch</button><button id="sAreaBtn" disabled>Mark play area</button><button id="sAuto">Whole picture</button><button id="sArea" class="ghostlink">or drag corners</button></div>
+        <p class="cap">Point the camera so both hands fit in the picture. Calibrate pinch if grabbing feels unreliable.</p>
+        <canvas id="sPrev" hidden aria-label="Camera preview"></canvas>
+      </section>
+      <section class="scard"><h3><i>4</i>How to play</h3>
+        <ol class="howto">
+          <li><svg viewBox="0 0 200 110" aria-hidden="true"><g class="h-pinch">
+              <path class="st" d="M70 100 Q70 70 88 58"/><path class="fx th" d="M88 58 L60 34"/><path class="fx ix" d="M88 58 L118 30"/>
+              <circle class="ring" cx="98" cy="38" r="12"/></g></svg>
+            <b>1 · Pinch = grab</b><span>Thumb to index over a control. Open the fingers to let go.</span></li>
+          <li><svg viewBox="0 0 200 110" aria-hidden="true"><circle class="st" cx="62" cy="55" r="26"/><line class="knob-ptr" x1="62" y1="55" x2="62" y2="33"/>
+              <rect class="lane" x="122" y="10" width="40" height="90" rx="8"/><circle class="dot up" cx="142" cy="55" r="9"/></svg>
+            <b>2 · Move up / down</b><span>Knobs and faders follow your hand. Crossfader: left / right.</span></li>
+          <li><svg viewBox="0 0 200 110" aria-hidden="true"><rect class="lane" x="20" y="10" width="40" height="90" rx="8"/><circle class="dot rs" cx="40" cy="40" r="9"/>
+              <g class="chip"><rect x="96" y="28" width="84" height="30" rx="8"/><text x="138" y="48">↺ RESET</text></g></svg>
+            <b>3 · Slide to ↺ RESET</b><span>While holding, move toward the centre of the screen until RESET lights up.</span></li>
+          <li><svg viewBox="0 0 200 110" aria-hidden="true"><rect class="btn" x="60" y="34" width="80" height="42" rx="8"/><text class="btnt" x="100" y="61">PLAY</text>
+              <circle class="ring2" cx="100" cy="55" r="16"/></svg>
+            <b>4 · Buttons: rest, then pinch</b><span>Hold your hand on it for a moment so it lights, then pinch.</span></li>
+          <li><svg viewBox="0 0 200 110" aria-hidden="true"><g class="disc"><circle class="st" cx="100" cy="55" r="44"/><circle class="st" cx="100" cy="55" r="22"/><line class="knob-ptr" x1="100" y1="11" x2="100" y2="24"/></g>
+              <circle class="dot jog" cx="100" cy="55" r="8"/></svg>
+            <b>5 · Jog</b><span>Centre: hold and scratch. Outer ring: nudge the beat.</span></li>
+          <li><svg viewBox="0 0 200 110" aria-hidden="true"><line class="st" x1="60" y1="14" x2="60" y2="96"/><line class="st" x1="140" y1="14" x2="140" y2="96"/>
+              <rect class="cap c1" x="44" y="46" width="32" height="12" rx="3"/><rect class="cap c2" x="124" y="46" width="32" height="12" rx="3"/></svg>
+            <b>6 · Two hands at once</b><span>Each hand holds its own control, like two faders in a mix.</span></li>
+        </ol>
+        <p class="howfoot">Hold CUE and drag onto ▶ to keep playing · the mouse works for everything · full guide under the controller</p>
+      </section>
+    </div>
+    <div class="sfoot">
+      <div class="snav"><button id="sBack">◀ Back</button><span class="snext"><button id="sNext" class="go">Next ▶</button><button id="go" class="go">Start</button></span><button id="sSkip" class="ghostlink">Start now</button></div>
+      <p id="sSum"></p>
+    </div>
+  </div>
+</div>
+
+<div id="areaEd" hidden>
+  <div class="aebar">
+    <p><b>Play area.</b> Drag the four corners onto the edges of your table, or wherever your hands will play. The controller is stretched over that area. If the camera moves later, the area follows it.</p>
+    <div class="grp"><button id="aeFull">Whole picture</button><button id="aeCancel">Cancel</button><button id="aeSave" class="go">Save</button></div>
+  </div>
+  <canvas id="aeC" aria-label="Camera picture with four draggable corners"></canvas>
+</div>
+
+<header>
+  <h1><span>DJ</span> <b>Cam</b> Controller</h1>
+  <div id="status">Waiting to start</div>
+  <div class="hbtn"><button id="themeBtn" title="Change the look">Look: Club night</button><button id="setupBtn">Setup &amp; help</button><button id="fs">Fullscreen</button></div>
+</header>
+
+<div class="wrap">
+  <div id="play">
+  <canvas id="wf" aria-label="Waveforms of both decks"></canvas>
+  <div class="stage" id="stage">
+    <video id="video" playsinline muted></video>
+    <div id="recal" hidden role="alert"><span id="recalT"></span><button id="recalGo">Re-mark play area</button><button id="recalNo">Ignore</button></div>
+    <canvas id="cv"></canvas>
+  </div>
+  </div>
+
+  <div class="panels">
+    <section class="pcard"><h4>Camera</h4>
+      <div class="grp"><select id="cam" aria-label="Camera"><option>Camera</option></select><button id="camref" title="Refresh camera list">↻</button><button id="phone">Phone (QR)</button><button id="desk" title="Pick the Desk View window in the share dialog">Desk View</button></div>
+      <div class="grp"><button id="mirror" class="on">Mirror</button><button id="rot">Rotate: 0°</button></div>
+      <div class="grp"><button id="areaBtn">Play area</button><button id="areaAuto">Automatic</button><button id="areaFine">Fine-tune corners</button></div>
+    </section>
+    <section class="pcard"><h4>Hands</h4>
+      <div class="grp"><button id="calib">Calibrate pinch</button><button id="dbl">Double-pinch reset: on</button><button id="smoothBtn" class="on">Smoothing: One Euro · fast</button></div>
+      <div class="grp"><button id="view">View: full video</button><button id="skel" class="on">Hand skeleton</button></div>
+    </section>
+    <section class="pcard" id="audioCard"><h4>Sound</h4>
+      <div class="grp" id="audioCtl">
+        <label class="sel">Speakers / mix <select id="outMain"><option value="">Default</option></select></label>
+        <label class="sel">Headphones (CUE) <select id="outHp"><option value="">Off</option></select></label>
+        <button id="findOut"><i class="ic"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg></i><span>Find AirPods</span></button>
+        <button id="hpTest"><i class="ic"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></i><span>Test headphones</span></button>
+      </div>
+      <div class="grp">
+        <label class="rng">CUE <input type="range" id="hpMix" min="0" max="1" step="0.01" value="0.5" aria-label="Headphone cue / mix balance"> MIX</label>
+        <label class="rng">Headphone level <input type="range" id="hpVol" min="0" max="1.5" step="0.01" value="0.9"></label>
+        <label class="rng">Master level <input type="range" id="mLvl" min="0" max="1.2" step="0.01" value="1"><output id="mLvlO">0.0dB</output></label>
+        <label class="rng">Speaker delay <input type="range" id="spkDelay" min="0" max="400" step="10" value="0"><output id="spkD">0ms</output></label>
+      </div>
+      <p class="hpnote" id="hpnote">AirPods lag by about 0.2 s. To hear the speakers in sync with them, raise "Speaker delay".</p>
+    </section>
+    <section class="pcard"><h4>Mixing</h4>
+      <div class="grp"><button id="acue" class="on">Auto Cue</button><button id="agBtn" class="on">Auto Gain: on</button><label class="sel">Auto mix length <select id="amBars"><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option></select></label></div>
+      <div class="grp"><button id="qBtn" class="on">Quantize: on</button><button id="recBtn">● Record mix</button><button id="tbBtn">After mix: keep tempo</button><button id="autodj">Auto DJ: off</button><button id="reset">Reset controls</button></div>
+    </section>
+  </div>
+
+  <div id="pair" hidden>
+    <div class="card" role="dialog" aria-labelledby="pairT">
+      <h2 id="pairT">Connect your phone as a camera</h2>
+      <div class="qr" id="qr"></div>
+      <ol>
+        <li>Scan the code with the iPhone camera and open it in Safari.</li>
+        <li>Tap "Start" and allow the camera. The page picks the ultra-wide (0.5) lens on its own.</li>
+        <li>Both devices must be on the same Wi-Fi. From then on, just open the page on the phone.</li>
+      </ol>
+      <label class="url">Phone page address<input id="purl" spellcheck="false"></label>
+      <p class="pnote" id="pnote"></p>
+      <div class="grp"><button id="pcopy">Copy link</button><button id="pclose">Close</button></div>
+    </div>
+  </div>
+
+  <section class="lib">
+    <div class="top">
+      <h2>Library</h2>
+      <div class="grp">
+        <input type="search" id="q" placeholder="Search tracks">
+        <label class="file">Choose folder<input type="file" id="dir" webkitdirectory multiple></label>
+        <label class="file">Single files<input type="file" id="files" accept="audio/*" multiple></label>
+        <button id="demos">Demo loops</button>
+      </div>
+    </div>
+    <p class="note" id="libnote">Each track's BPM is analysed in the background after you pick a folder. If it comes out half or double (common with drum &amp; bass), click the number. Your files never leave the computer.</p>
+    <div class="tbl"><table>
+      <thead><tr><th data-s="name">Title</th><th data-s="bpm">BPM</th><th data-s="dur">Length</th><th></th></tr></thead>
+      <tbody id="rows"><tr><td colspan="4" class="empty">No folder chosen yet</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section class="help">
+    <div><h3>Pinch = grab</h3><p>Touch your thumb to your index finger over a control. While the pinch is held, the control is locked to your hand and follows it. Open your fingers to let go. Buttons only fire if your hand rested on them for a moment before the pinch, and pinches shorter than 0.07 s are ignored. "Calibrate pinch" learns your hand's range.</p></div>
+    <div><h3>How each control moves</h3><ul><li>Vertical faders (volume, tempo): up and down</li><li>Knobs (EQ, filter): also up and down; the knob opens a lane, leave it sideways to let go</li><li>Reset: while holding a knob or fader, slide toward the centre of the screen (the crossfader: upward) until ↺ RESET lights up</li><li>Crossfader: left and right</li><li>▶, CUE, SYNC, hot cues and loops: a short pinch</li><li>Jog, centre of the platter: pinch stops the track like a hand on vinyl, moving up and down scratches, letting go keeps playing</li><li>Deck overview waveform (NEEDLE SEARCH): pinch to jump there, keep the pinch and move to run through the track</li><li>½ GRID next to the BPM: if the beat lines in the waveform sit between the kicks (common with a loud off-beat bass), this moves the grid by half a beat so SYNC and loops land on the kicks</li><li>TEMPO ± under the tempo fader: switch the range between ±8, ±16 and ±50%</li><li>Jog, outer ring: while playing it briefly speeds up or slows down to line up beats; when stopped it moves through the track</li></ul></div>
+    <div><h3>Hot cues and loops</h3><p>Pinching an empty hot cue saves the current position, snapped to the nearest beat. Pinching a saved hot cue jumps to it and starts playing. Holding a pinch for a second deletes it. The loop buttons lock a loop starting on the current beat (short loops start on the current half or quarter beat, and every wrap gets a tiny fade so they don't click). Pinch the same size again to release it, or another size to change the length. ◀ and ▶ under them halve or double all four numbers (from 1/32 up to 32 beats); the range in between shows what the pads hold. Loops need the track's BPM to be known.</p></div>
+    <div><h3>Pad FX and auto mix</h3><p>The small FX button next to the hot cues switches the pads to ECHO, REVERB, FLANGER and ROLL. An effect runs while you hold the pinch; move your hand up or down to change the amount (for ROLL, the loop length). Echo and reverb tails ring out after you let go, and ROLL resumes where the track would have been. AUTO MIX in the mixer beat-syncs the next deck, starts it from its cue on the next 4-bar phrase, raises its volume fader over the first half of the chosen number of bars, closes the old track's fader over the second half, hands the bass over gradually in the middle and sweeps a high-pass filter on the outgoing track; afterwards the new track eases back to its own tempo. The crossfader stays in the centre. Auto DJ (Mixing panel) does this by itself before each track's last section and loads the next track from your library. Press it again, or grab a volume fader or the crossfader, to stop.</p></div>
+    <div><h3>KEY LOCK</h3><p>When it's on, changing the tempo doesn't change the pitch, so vocals don't turn into chipmunks. Big tempo changes add a slight chorus colour and about 25 ms of latency.</p></div>
+    <div><h3>CUE, Auto Cue and browser</h3><p>When the deck sits on its cue point, holding CUE plays from it and releasing jumps back. Pressing ▶ while holding, or dragging the pinch from CUE onto ▶ and letting go there, keeps it playing. When the deck is stopped elsewhere, CUE sets a new cue point there. Auto Cue puts every new track on its first sound. At the top of the mixer, ▲▼ step through the library (hold to scroll fast) and LOAD A / LOAD B load the selected track. A quick double pinch on a control resets it to its default.</p></div>
+    <div><h3>Headphones (CUE)</h3><p>If the AirPods are missing from the list, click "Find outputs" once (Chrome only lists them after the microphone is allowed). Pick your AirPods under "Headphones" and the computer speakers or wired output under "Speakers / mix". The CUE buttons in the mixer send a channel to the headphones before its volume fader, so you can prepare the next track without the room hearing it. The CUE↔MIX slider sets how much of the mix you also hear in the headphones. Without AirPods, Split Cue plays the cue in the left ear and the mix in the right.</p></div>
+    <div><h3>SYNC</h3><p>SYNC on one deck locks it to the other: its tempo follows the other deck's BPM and the beats are phase-aligned. Moving the tempo fader by hand turns SYNC off. The four dots next to the BPM show which beat of the bar you're on.</p></div>
+    <div><h3>Play area</h3><p>By default the whole camera picture is used (Automatic). "Play area" lets you set it with both hands: pinch at two corners at once, pull both hands to the other two corners, let go, and confirm with a pinch on ✓. "Fine-tune corners" lets you drag the four corners on the camera picture instead. The controller is then stretched over exactly that area and the picture is straightened to match, so the controls sit on the table. Every fraction of a second the camera picture is compared with the one taken when you saved: if the camera is bumped, the area moves with it. Big moves or a rotated camera need re-marking.</p></div>
+    <div><h3>Desk View</h3><p>On a Mac using an iPhone as a webcam (Continuity Camera) or a 12MP Center Stage camera, open Desk View, click "Desk View" here and pick its window. The picture becomes a top-down view of the desk and mirroring turns off automatically.</p></div>
+  </section>
+</div>
+
+<script type="module">
+{
+const $ = s => document.getElementById(s);
+/* ---------- looks (themes) ----------
+   The drawing code is written in the classic dark palette. A theme maps each of those colours to its own (alpha suffixes
+   kept), swaps the font and squares off the corners, so one drawing routine serves every look. */
+const THEMES = {
+  classic: { name: 'Classic', map: {}, rgb: {}, font: 'Heebo, system-ui, sans-serif', radius: 1 },
+  night: { name: 'Club night', radius: 0.2, font: '"Barlow Condensed", "Oswald", "Arial Narrow", sans-serif',
+    map: { '#07080d': '#000000', '#151824': '#0d0d0d', '#1b1f2b': '#1e1e1e', '#2a2410': '#262b10', '#3a3212': '#262b10', '#ffd23f': '#ffffff',
+      '#c6cad8': '#bdbdbd', '#8a90a6': '#6f6f6f', '#2a2f40': '#2a2a2a', '#7cff6b': '#f2f2f2', '#5dff7a': '#d7ff3b',   /* AUTO MIX and loop marks in white, not in deck A's colour */ '#ffc53d': '#ffb000',
+      '#21d4fd': '#d7ff3b', '#ff3d8b': '#ff5c00', '#e9ecf5': '#8c8c8c', '#0d0f17': '#050505', '#1b1810': '#141414' },
+    rgb: { '7,8,13': '0,0,0', '8,10,18': '0,0,0', '33,212,253': '215,255,59', '255,210,63': '255,255,255' },
+    panelAlpha: 0.9, stage: '#000000' },
+};
+let TH = THEMES.night, themeKey = 'night';             // default look: Club night (a saved choice wins)
+try { const k = localStorage.getItem('djcam-theme'); if (THEMES[k]) { TH = THEMES[k]; themeKey = k; } } catch (e) {}
+const colCache = new Map();
+function mapCol(v) {
+  if (typeof v !== 'string' || themeKey === 'classic') return v;
+  const key = themeKey + v; let r = colCache.get(key); if (r) return r;
+  let m = /^#([0-9a-f]{3})$/i.exec(v); if (m) v = '#' + [...m[1]].map(ch => ch + ch).join('');
+  m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(v);
+  if (m) { const base = '#' + m[1].toLowerCase(); r = (TH.map[base] || base) + (m[2] || ''); }
+  else { m = /^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/.exec(v.replace(/\s/g, ''));
+    r = m ? `rgba(${TH.rgb[m[1] + ',' + m[2] + ',' + m[3]] || m[1] + ',' + m[2] + ',' + m[3]},${m[4]})` : v; }
+  colCache.set(key, r); return r;
+}
+function themed(ctx) {
+  const P = CanvasRenderingContext2D.prototype;
+  for (const prop of ['fillStyle', 'strokeStyle']) { const d = Object.getOwnPropertyDescriptor(P, prop);
+    Object.defineProperty(ctx, prop, { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, mapCol(v)); } }); }
+  const rr = P.roundRect; ctx.roundRect = function (x, y, w, h, r) { return rr.call(this, x, y, w, h, typeof r === 'number' ? r * TH.radius : r); };
+  return ctx;
+}
+const video = $('video'), cv = $('cv'), g = themed(cv.getContext('2d')), statusEl = $('status');
+let W = 0, H = 0, DPR = 1, showSkel = true, mirror = true;
+let statusHold = 0;
+const setStatus = t => { statusEl.textContent = t; statusHold = performance.now() + 6000; const s = document.getElementById('sStatus'); if (s) s.textContent = t; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- audio ---------- */
+let ac = null, master = null, spk = null, mVol = null, lim = null, mMeter = null, masterLvl = 1;
+function impulse(c, secs) {
+  const n = Math.floor(c.sampleRate * secs), b = c.createBuffer(2, n, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+  return b;
+}
+const shortBeats = b => b < 1 ? '1/' + Math.round(1 / b) : String(b);
+const fmtBeats = b => (b < 1 ? '1/' + Math.round(1 / b) : b) + (b === 1 ? ' BEAT' : ' BEATS');
+const FXN = ['ECHO', 'REVERB', 'FLANGER', 'ROLL'], FXCOL = ['#7cff6c', '#b98cff', '#ffd241', '#ff6b6b'];
+/* Headphones: per-channel CUE (post-EQ, pre-fader) → cue bus; cue/master blend → a MediaStream played by an <audio> element
+   whose output device is chosen separately (e.g. AirPods). "Split" mode: left ear = cue, right ear = master, on the main output. */
+const hp = { el: null, split: false };
+function initHP() {
+  hp.cue = ac.createGain(); hp.cueLvl = ac.createGain(); hp.masLvl = ac.createGain(); hp.out = ac.createGain();
+  hp.cue.connect(hp.cueLvl); hp.cueLvl.connect(hp.out); master.connect(hp.masLvl); hp.masLvl.connect(hp.out);
+  hp.dest = ac.createMediaStreamDestination(); hp.out.connect(hp.dest);
+  hp.el = new Audio(); hp.el.srcObject = hp.dest.stream;
+  const mono = () => { const g = ac.createGain(); g.channelCount = 1; g.channelCountMode = 'explicit'; g.channelInterpretation = 'speakers'; return g; };
+  hp.merge = ac.createChannelMerger(2); hp.l = mono(); hp.r = mono();
+  hp.cue.connect(hp.l); hp.l.connect(hp.merge, 0, 0); master.connect(hp.r); hp.r.connect(hp.merge, 0, 1);
+  for (const d of [decks.A, decks.B]) { d.cueTap = ac.createGain(); d.cueTap.gain.value = d.pfl ? 1 : 0; d.filt.connect(d.cueTap); d.cueTap.connect(hp.cue); }
+  setHpMix(+$('hpMix').value); hp.out.gain.value = +$('hpVol').value;
+  listOutputs();
+  const m = $('outMain').value; if (m && m !== 'default' && ac.setSinkId) ac.setSinkId(m).catch(() => {});
+  if ($('outHp').value) setHpOut($('outHp').value);
+}
+function setHpMix(m) { if (!hp.cueLvl) return; hp.cueLvl.gain.value = Math.cos(m * Math.PI / 2); hp.masLvl.gain.value = Math.sin(m * Math.PI / 2); }
+function setSplit(on) {
+  if (on === hp.split) return; hp.split = on;
+  if (on) { spk.disconnect(); hp.merge.connect(ac.destination); } else { hp.merge.disconnect(); spk.connect(ac.destination); }
+}
+async function setHpOut(v) {
+  if (!ac) return;
+  setSplit(v === 'split');
+  if (!v || v === 'split') { hp.el.pause(); if (v === 'split') setStatus('Split Cue: left ear hears the CUE, right ear the mix'); return; }
+  try {
+    await hp.el.setSinkId(v); await hp.el.play();
+    const name = $('outHp').selectedOptions[0]?.textContent || 'headphones';
+    let msg = 'Headphones: ' + name;
+    // macOS makes newly connected AirPods the system default, so a mix left on "Default" would also land in the headphones
+    const outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput');
+    const def = outs.find(d => d.deviceId === 'default'), mainV = $('outMain').value;
+    if ((!mainV || mainV === 'default' || mainV === v) && (!def || def.label.includes(name) || mainV === v)) {
+      const alt = outs.find(d => !['default', 'communications', v].includes(d.deviceId) && /macbook|speaker|built-in|internal|headphone|line|external/i.test(d.label))
+        || outs.find(d => !['default', 'communications', v].includes(d.deviceId));
+      if (alt && ac.setSinkId) { await ac.setSinkId(alt.deviceId); $('outMain').value = alt.deviceId; msg += ' · mix moved to ' + alt.label; }
+    }
+    setStatus(msg);
+  }
+  catch (e) { setStatus('Could not send audio to those headphones (' + e.name + '). Safari doesn\'t support this; use Chrome.'); }
+}
+async function listOutputs() {
+  let outs = []; try { outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput'); } catch (e) {}
+  const opt = (d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Output ' + (i + 1))}</option>`;
+  const curM = $('outMain').value, curH = $('outHp').value;
+  $('outMain').innerHTML = outs.map(opt).join('') || '<option value="">Default</option>';
+  $('outHp').innerHTML = '<option value="">Off</option><option value="split">Split Cue (one pair: left CUE, right mix)</option>' + outs.filter(d => d.deviceId !== 'default').map(opt).join('');
+  if ([...$('outMain').options].some(o => o.value === curM)) $('outMain').value = curM;
+  if ([...$('outHp').options].some(o => o.value === curH)) $('outHp').value = curH;
+  const real = outs.filter(d => !['default', 'communications', ''].includes(d.deviceId));
+  if (!real.length && 'setSinkId' in HTMLMediaElement.prototype) $('hpnote').textContent = 'Chrome only lists headphones such as AirPods after the microphone has been allowed once. Click "Find outputs": the mic is closed straight away and nothing is recorded.';
+  else if (real.length) $('hpnote').textContent = 'AirPods lag by about 0.2 s. To hear the speakers in sync with them, raise "Speaker delay".';
+  if (!outs.length || !('setSinkId' in HTMLMediaElement.prototype)) $('hpnote').textContent = 'This browser can\'t choose an audio output. It works in Chrome. Split Cue works either way.';
+}
+const decoder = new OfflineAudioContext(1, 1, 44100);
+class Deck {
+  constructor(name, color) {
+    this.name = name; this.color = color;
+    this.buffer = null; this.src = null; this.playing = false; this.loop = true;
+    this.pos = 0; this.cue = 0; this.t0 = 0; this.rate = 1; this.title = '—';
+    this.bpm = null; this.b0 = 0; this.sync = false; this.range = 0.08; this.analyzing = false; this.loopSize = 4; this.loopBank = 1;
+    this.cues = [null, null, null, null]; this.lp = null; this.lpBeats = 0; this.ag = 0; this.trimDb = 0; this.slip = false; this.shadow = null; this.brk = null;
+  }
+  // channel gain = Auto Gain (from the track's loudness) + the TRIM knob, in dB
+  applyTrim() { if (!this.trim || !ac) return; const db = (autoGain ? this.ag : 0) + this.trimDb; this.trim.gain.setTargetAtTime(Math.pow(10, db / 20), ac.currentTime, 0.04); }
+  wire() {
+    const c = ac;
+    this.low = c.createBiquadFilter(); this.low.type = 'lowshelf'; this.low.frequency.value = 250;
+    this.mid = c.createBiquadFilter(); this.mid.type = 'peaking'; this.mid.frequency.value = 1000; this.mid.Q.value = 0.9;
+    this.high = c.createBiquadFilter(); this.high.type = 'highshelf'; this.high.frequency.value = 3500;
+    this.filt = c.createBiquadFilter(); this.filt.type = 'lowpass'; this.filt.frequency.value = 22000; this.filt.Q.value = 0.9;
+    this.vol = c.createGain(); this.xf = c.createGain();
+    this.trim = c.createGain(); this.trim.connect(this.low); this.applyTrim();
+    this.head = c.createGain(); this.head.connect(this.trim); this.keylock = false;
+    this.low.connect(this.mid); this.mid.connect(this.high); this.high.connect(this.filt);
+    this.fx = c.createGain(); this.filt.connect(this.fx); this.fx.connect(this.vol); this.vol.connect(this.xf); this.xf.connect(master);
+    const gain = v => { const n = c.createGain(); n.gain.value = v; return n; };
+    // echo (send, feedback; the tail rings out after release)
+    this.eSend = gain(0); this.eDel = c.createDelay(4); this.eFb = gain(0.45); this.eOut = gain(0.8);
+    this.fx.connect(this.eSend); this.eSend.connect(this.eDel); this.eDel.connect(this.eFb); this.eFb.connect(this.eDel); this.eDel.connect(this.eOut); this.eOut.connect(this.vol);
+    // reverb (generated impulse)
+    this.rSend = gain(0); this.conv = c.createConvolver(); this.conv.buffer = impulse(c, 2.6); this.rOut = gain(0.9);
+    this.fx.connect(this.rSend); this.rSend.connect(this.conv); this.conv.connect(this.rOut); this.rOut.connect(this.vol);
+    // flanger (short modulated delay with feedback, mixed with the dry signal)
+    this.flSend = gain(0); this.flDel = c.createDelay(0.05); this.flDel.delayTime.value = 0.004; this.flFb = gain(0.55);
+    this.lfo = c.createOscillator(); this.lfo.frequency.value = 0.25; this.lfoG = gain(0.0028); this.lfo.connect(this.lfoG); this.lfoG.connect(this.flDel.delayTime); this.lfo.start();
+    this.fx.connect(this.flSend); this.flSend.connect(this.flDel); this.flDel.connect(this.flFb); this.flFb.connect(this.flDel); this.flDel.connect(this.vol);
+    this.meter = new Meter([this.fx, this.eOut, this.rOut, this.flDel]);
+  }
+  dur() { return this.buffer ? this.buffer.duration : 0; }
+  time() {
+    if (!this.buffer) return 0;
+    if (this.scr) return this.scrPos;
+    let t = this.brk && this.playing ? this.brakePos() : this.playing ? this.pos + (ac.currentTime - this.t0) * this.rate : this.pos;
+    if (this.lp && t >= this.lp[1]) { const [s, e] = this.lp; t = s + (t - s) % (e - s); }
+    return this.loop ? t % this.dur() : Math.min(t, this.dur());
+  }
+  load(buf, title, loop, bpm, b0) {
+    if (this.playing) this.pause();
+    this.buffer = buf; this.title = title; this.loop = loop; this.pos = 0; this.cue = 0;
+    this.bpm = bpm || null; this.b0 = b0 || 0; this.wave = null; this.cuePrev = false;
+    const w = waveCache.get(buf); this.ag = w ? w.ag : 0; this.applyTrim();
+    prepDeck(this);
+    this.cues = [null, null, null, null]; this.lp = null; this.lpBeats = 0; this.shadow = null; this.brk = null;
+  }
+  rebase() { if (this.playing) { this.pos = this.time(); this.t0 = ac.currentTime; } }
+  applyLoop() {
+    this.dipAt = 0; if (this.head && ac) { const gn = this.head.gain; gn.cancelScheduledValues(ac.currentTime); gn.setValueAtTime(1, ac.currentTime); }
+    const s = this.src; if (!s) return;
+    if (this.lp) { s.loop = true; s.loopStart = this.lp[0]; s.loopEnd = this.lp[1]; }
+    else { s.loop = this.loop; s.loopStart = 0; s.loopEnd = 0; }
+  }
+  exitLoop() { if (!this.lp) return; this.rebase(); this.lp = null; this.lpBeats = 0; this.applyLoop(); if (this.shadow && this.shadow.why === 'loop') this.slipBack(); }
+  slipStart(why) { if (this.slip && this.playing && !this.shadow) this.shadow = { from: this.time(), t0: ac.currentTime, rate: this.rate, why }; }
+  shadowNow() { const h = this.shadow; return h ? h.from + (ac.currentTime - h.t0) * h.rate : this.time(); }
+  slipBack() { const h = this.shadow; if (!h) return; this.shadow = null; this.seek(h.from + (ac.currentTime - h.t0) * h.rate); }
+  // BEAT JUMP: whole beats forward / back (phase stays locked); with a loop on, the loop moves by its own length
+  beatJump(dir) {
+    if (!this.buffer || !this.bpm) return;
+    const p = 60 / this.bpm, t = this.time();
+    if (this.lp) { const L = this.lp[1] - this.lp[0], s = this.lp[0] + dir * L; if (s < 0 || s + L > this.dur()) return;
+      this.rebase(); this.lp = [s, s + L]; this.applyLoop(); this.seek(t + dir * L); return; }
+    this.seek(t + dir * this.loopSize * p);
+  }
+  // BRAKE: the record slows to a stop like a turntable switched off. With SLIP on, letting go comes back on the beat.
+  brakePos() { const b = this.brk, dt = Math.min(b.T, ac.currentTime - b.t0); return b.p0 + b.r * (dt - dt * dt / (2 * b.T)); }
+  brakeStart() {
+    if (!this.playing || !this.src || this.brk || this.scr) return;
+    this.slipStart('brake'); this.sync = false;
+    const t = ac.currentTime, T = Math.min(1.6, 2 * this.beatSec());
+    this.brk = { p0: this.time(), t0: t, T, r: this.rate };
+    this.src.playbackRate.cancelScheduledValues(t); this.src.playbackRate.setValueAtTime(this.rate, t); this.src.playbackRate.linearRampToValueAtTime(0.001, t + T);
+    if (this.ps && this.keylock) { this.head.disconnect(); this.head.connect(this.trim); }   // let the pitch fall
+    const b = this.brk; setTimeout(() => { if (this.brk === b) this.brakeEnd(true); }, T * 1000);
+  }
+  brakeEnd(stopped) {
+    const b = this.brk; if (!b) return;
+    const p = this.brakePos(); this.brk = null; this.pause(); this.pos = p;
+    if (this.keylock && this.ps) { this.head.disconnect(); this.head.connect(this.ps); }
+    if (!stopped && this.shadow) { this.pos = this.shadowNow(); this.shadow = null; this.play(); if (this.sync) alignPhase(this); }
+  }
+  brakeUp() { if (this.brk) this.brakeEnd(false); else if (this.shadow && this.shadow.why === 'brake') { this.pos = this.shadowNow(); this.shadow = null; this.play(); } }
+  loopBeats(n) {
+    if (!this.buffer || !this.bpm) return;
+    if (this.lpBeats === n) { this.exitLoop(); return; }
+    if (!this.lp && !this.roll) this.slipStart('loop');
+    this.rebase();
+    const p = 60 / this.bpm, t = this.time();
+    const grid = n < 1 ? n * p : p;                  // a ½-beat loop starts on the current half beat, not back on the beat
+    let s = this.lp ? this.lp[0] : quantize ? this.b0 + Math.floor((t - this.b0) / grid + 1e-6) * grid : t;
+    while (s < 0) s += p;
+    const e = Math.min(s + n * p, this.dur());
+    this.lp = [s, e]; this.lpBeats = n; this.applyLoop();
+    if (t >= e) this.seek(s + (t - s) % (e - s));
+  }
+  loopResize(f) {                  // ½ / ×2 on an active loop, from 1/32 up to 32 beats, keeping its start
+    if (!this.lp || !this.bpm) return;
+    const n = this.lpBeats * f; if (n < 1 / 32 || n > 32) return;
+    this.rebase();
+    const p = 60 / this.bpm, t = this.time(), s = this.lp[0], e = Math.min(s + n * p, this.dur());
+    this.lp = [s, e]; this.lpBeats = n; this.applyLoop();
+    if (t >= e) this.seek(s + (t - s) % (e - s));
+  }
+  declick() {                       // a 4 ms dip at every loop wrap so short loops don't click
+    if (!this.lp || !this.playing || !this.src || this.scr) return;
+    const now = ac.currentTime, lenR = (this.lp[1] - this.lp[0]) / this.rate; if (lenR < 0.012) return;
+    let at = this.dipAt > now ? this.dipAt + lenR : now + (this.lp[1] - this.time()) / this.rate;
+    const gn = this.head.gain, f = Math.min(0.004, lenR / 6);
+    while (at < now + 0.1) {
+      if (at - f > now) { gn.setValueAtTime(1, at - f); gn.linearRampToValueAtTime(0.05, at); gn.linearRampToValueAtTime(1, at + f); }
+      this.dipAt = at; at += lenR;
+    }
+  }
+  quant(t) { if (!this.bpm || !quantize) return t; const p = 60 / this.bpm; return Math.max(0, this.b0 + Math.round((t - this.b0) / p) * p); }
+  hot(i) {
+    if (!this.buffer) return;
+    const c = this.cues[i];
+    if (c == null) { this.cues[i] = this.quant(this.time()); return; }
+    if (this.lp && (c < this.lp[0] || c >= this.lp[1])) this.exitLoop();
+    this.slipStart('hot'); this.seek(c); if (!this.playing) this.play();
+  }
+  hotUp() { if (this.shadow && this.shadow.why === 'hot') this.slipBack(); }
+  play() {
+    if (!this.buffer || !ac) return; this.brk = null;
+    if (!this.loop && this.pos >= this.dur() - 0.01) this.pos = 0;
+    const s = ac.createBufferSource();
+    s.buffer = this.buffer; s.loop = this.loop; s.playbackRate.value = this.rate;
+    this.src = s; this.applyLoop();
+    s.connect(this.head); s.start(0, this.pos % this.dur());
+    s.onended = () => { if (this.src === s) { this.playing = false; this.src = null; this.pos = 0; } };
+    this.src = s; this.t0 = ac.currentTime; this.playing = true;
+  }
+  pause() {
+    if (!this.playing) return;
+    this.pos = this.time(); const s = this.src; this.src = null; this.playing = false;
+    s.onended = null; try { s.stop(); } catch (e) {}
+  }
+  seek(p) {
+    const d = this.dur(); if (!d) return;
+    p = this.loop ? ((p % d) + d) % d : Math.max(0, Math.min(d - 0.05, p));
+    if (this.playing) { this.pause(); this.pos = p; this.play(); } else this.pos = p;
+  }
+  toggle() { this.playing ? this.pause() : this.play(); }
+  initScratch() {
+    this.scrNode = new AudioWorkletNode(ac, 'scratch', { numberOfInputs: 0, outputChannelCount: [2] });
+    this.scrNode.connect(this.trim);
+    this.scrNode.port.onmessage = e => { if (!this.scr) return; this.scrPos = e.data.pos; if (e.data.final && this.scr.fin) this.scr.fin(e.data.pos); };
+  }
+  scratchStart() {
+    if (!this.buffer) return;
+    const p = this.time(), was = this.playing, b = this.buffer, bsr = b.sampleRate;
+    if (was) this.slipStart('scratch');
+    this.pause(); this.pos = p;
+    if (!this.scrNode) { this.scr = null; this.jog = { rate: this.rate, pos: p, playing: false, hold: was }; return; } // no worklet: hold + silent scrub
+    const off = Math.max(0, p - 15), end = Math.min(b.duration, p + 15);
+    const ch = []; for (let c = 0; c < b.numberOfChannels; c++) ch.push(b.getChannelData(c).slice(Math.floor(off * bsr), Math.floor(end * bsr)));
+    this.scr = { start: p, was, lo: off, hi: end - 0.02 }; this.scrPos = p;
+    this.scrNode.port.postMessage({ type: 'load', ch, off, bsr, pos: p }, ch.map(a => a.buffer));
+  }
+  scratchMove(dy) {
+    const s = this.scr; if (!s) return;
+    this.scrNode.port.postMessage({ type: 'target', pos: Math.max(s.lo, Math.min(s.hi, s.start + dy * 2)) });
+  }
+  scratchEnd() {
+    const s = this.scr; if (!s) return;
+    let done = false;
+    s.fin = pos => {
+      if (done) return; done = true; this.scr = null;
+      const d = this.dur(); this.pos = this.loop ? ((pos % d) + d) % d : Math.max(0, Math.min(d - 0.05, pos));
+      if (this.shadow && this.shadow.why === 'scratch') { if (s.was) this.pos = this.shadowNow(); this.shadow = null; }
+      if (s.was) this.play();
+    };
+    this.scrNode.port.postMessage({ type: 'stop' });
+    setTimeout(() => s.fin(this.scrPos), 150);
+  }
+  jogStart() { this.jog = { rate: this.rate, pos: this.time(), playing: this.playing }; }
+  jogMove(dy) {
+    if (!this.jog || !this.buffer) return;
+    if (this.jog.playing) this.setRate(this.jog.rate * (1 + Math.max(-0.12, Math.min(0.12, dy * 0.45))));
+    else this.seek(this.jog.pos + dy * 3);
+  }
+  jogEnd() { const j = this.jog; if (j && j.playing) this.setRate(j.rate); this.jog = null; if (j && j.hold) this.play(); }
+  setKeyLock(on) {
+    if (!ac || !psReady) { setStatus('Key Lock isn\'t available in this browser'); return; }
+    if (!this.ps) { this.ps = new AudioWorkletNode(ac, 'pitch-shift', { outputChannelCount: [2] }); this.ps.connect(this.trim); }
+    this.ps.parameters.get('pitch').value = 1 / this.rate;
+    this.head.disconnect(); this.head.connect(on ? this.ps : this.trim); this.keylock = on;
+  }
+  keyLockOffSmooth() {             // switch Key Lock off mid-song without a jump: duck 12 ms, switch, step back by the shifter's delay, fade in
+    if (!this.keylock) return; const gn = this.head.gain, t = ac.currentTime;
+    gn.cancelScheduledValues(t); gn.setValueAtTime(gn.value, t); gn.linearRampToValueAtTime(0, t + 0.012);
+    setTimeout(() => { this.setKeyLock(false); if (this.playing) this.seek(this.time() - PS_LAT * this.rate);
+      const t2 = ac.currentTime; gn.cancelScheduledValues(t2); gn.setValueAtTime(0, t2); gn.linearRampToValueAtTime(1, t2 + 0.02); }, 16);
+  }
+  cueDown() {                       // playing → back to cue and stop; at cue → preview while held; elsewhere → set cue here
+    if (!this.buffer) return;
+    if (this.playing) { this.pause(); this.pos = this.cue; return; }
+    if (Math.abs(this.pos - this.cue) < 0.02) { this.cuePrev = true; this.play(); }
+    else this.cue = this.pos;
+  }
+  cueUp() { if (this.cuePrev) { this.cuePrev = false; this.pause(); this.pos = this.cue; } }
+  beatSec() { return this.bpm ? 60 / (this.bpm * this.rate) : 0.5; }
+  fxStart(i, depth) {
+    if (!ac) return; const t = ac.currentTime, b = this.beatSec();
+    if (i === 0) { this.eDel.delayTime.setValueAtTime(b * 0.75, t); this.eSend.gain.setTargetAtTime(1, t, 0.01); }
+    if (i === 1) this.rSend.gain.setTargetAtTime(1, t, 0.02);
+    if (i === 2) { this.lfo.frequency.setValueAtTime(1 / (b * 8), t); this.flSend.gain.setTargetAtTime(0.9, t, 0.01); }
+    if (i === 3) this.rollStart();
+    this.fxDepth(i, depth);
+  }
+  fxDepth(i, v) {
+    if (!ac) return; const t = ac.currentTime;
+    if (i === 0) this.eFb.gain.setTargetAtTime(0.3 + 0.5 * v, t, 0.03);
+    if (i === 1) this.rOut.gain.setTargetAtTime(0.4 + 1.1 * v, t, 0.03);
+    if (i === 2) this.flFb.gain.setTargetAtTime(0.3 + 0.55 * v, t, 0.03);
+    if (i === 3 && this.roll) { const n = [0.125, 0.25, 0.5, 1][Math.min(3, Math.floor(v * 3.99))]; if (n !== this.lpBeats) this.loopBeats(n); }
+  }
+  fxStop(i) {
+    if (!ac) return; const t = ac.currentTime;
+    if (i === 0) this.eSend.gain.setTargetAtTime(0, t, 0.01);
+    if (i === 1) this.rSend.gain.setTargetAtTime(0, t, 0.05);
+    if (i === 2) this.flSend.gain.setTargetAtTime(0, t, 0.05);
+    if (i === 3) this.rollEnd();
+  }
+  rollStart() {               // momentary beat loop in slip mode: on release the track is where it would have been
+    if (!this.buffer || !this.bpm || !this.playing) return;
+    this.roll = { from: this.time(), t0: ac.currentTime };
+    this.lp = null; this.lpBeats = 0; this.loopBeats(0.25);
+  }
+  rollEnd() {
+    const r = this.roll; if (!r) return; this.roll = null;
+    this.exitLoop(); this.seek(r.from + (ac.currentTime - r.t0) * this.rate);
+  }
+  playBtn() { if (this.cuePrev) { this.cuePrev = false; return; } this.toggle(); }  // PLAY while holding CUE keeps playing
+  setRate(r) {
+    if (this.brk) return;
+    if (this.shadow) { this.shadow.from = this.shadowNow(); this.shadow.t0 = ac.currentTime; this.shadow.rate = r; }
+    if (this.playing) { this.pos = this.time(); this.t0 = ac.currentTime; }
+    this.rate = r;
+    if (this.src) this.src.playbackRate.setTargetAtTime(r, ac.currentTime, 0.01);
+    if (this.ps) this.ps.parameters.get('pitch').setTargetAtTime(1 / r, ac.currentTime, 0.01);
+  }
+  setEQ(band, v) { if (!ac) return; const db = v < 0 ? v * 26 : v * 8; this[band].gain.setTargetAtTime(db, ac.currentTime, 0.015); }
+  setFilter(v) {
+    if (!ac) return; const f = this.filt, t = ac.currentTime;
+    if (Math.abs(v) < 0.02) { f.type = 'lowpass'; f.frequency.setTargetAtTime(22000, t, 0.02); return; }
+    if (v < 0) { f.type = 'lowpass'; f.frequency.setTargetAtTime(20000 * Math.pow(60 / 20000, -v), t, 0.02); }
+    else { f.type = 'highpass'; f.frequency.setTargetAtTime(20 * Math.pow(8000 / 20, v), t, 0.02); }
+  }
+  setVol(v) { if (ac) this.vol.gain.setTargetAtTime(v * v, ac.currentTime, 0.01); }
+}
+const decks = { A: new Deck('A', '#21d4fd'), B: new Deck('B', '#ff3d8b') };
+/* Key Lock: the buffer plays faster/slower (pitch moves with it), then a two-tap delay-line pitch shifter
+   moves the pitch back by 1/rate. Simple and light; a little "chorus" colour on big tempo changes. */
+const PS_SRC = `class PS extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return [{ name: 'pitch', defaultValue: 1, minValue: 0.25, maxValue: 4, automationRate: 'k-rate' }]; }
+  constructor() { super(); this.L = Math.round(sampleRate * 0.05); this.N = this.L * 2 + 8; this.b = [new Float32Array(this.N), new Float32Array(this.N)]; this.w = 0; this.ph = 0; }
+  tap(b, pos) { const N = this.N; pos = ((pos % N) + N) % N; const i = Math.floor(pos), f = pos - i; return b[i] * (1 - f) + b[(i + 1) % N] * f; }
+  process(ins, outs, prm) {
+    const inp = ins[0], out = outs[0], L = this.L, N = this.N, step = (1 - prm.pitch[0]) / L, n = out[0].length;
+    for (let i = 0; i < n; i++) {
+      for (let c = 0; c < 2; c++) { const ch = inp[c] || inp[0]; this.b[c][this.w] = ch ? ch[i] : 0; }
+      const p1 = this.ph, p2 = (p1 + 0.5) % 1, g1 = Math.sin(Math.PI * p1) ** 2, g2 = Math.sin(Math.PI * p2) ** 2;
+      for (let c = 0; c < out.length; c++) { const b = this.b[Math.min(c, 1)]; out[c][i] = this.tap(b, this.w - p1 * L) * g1 + this.tap(b, this.w - p2 * L) * g2; }
+      this.w = (this.w + 1) % N; this.ph += step; this.ph -= Math.floor(this.ph);
+    }
+    return true;
+  }
+}
+registerProcessor('pitch-shift', PS);
+class Scratch extends AudioWorkletProcessor {
+  constructor() {
+    super(); this.ch = null; this.on = false; this.pos = 0; this.target = 0; this.v = 0; this.n = 0;
+    this.port.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'load') { this.ch = m.ch; this.off = m.off; this.bsr = m.bsr; this.pos = this.target = m.pos; this.v = 0; this.on = true; }
+      else if (m.type === 'target') this.target = m.pos;
+      else if (m.type === 'stop') { this.on = false; this.port.postMessage({ type: 'pos', pos: this.pos, final: true }); }
+    };
+  }
+  process(_, outs) {
+    const out = outs[0], n = out[0].length;
+    if (!this.on || !this.ch) { for (const o of out) o.fill(0); return true; }
+    const sr = sampleRate, len = this.ch[0].length;
+    for (let i = 0; i < n; i++) {
+      const want = Math.max(-5, Math.min(5, (this.target - this.pos) * 14));
+      this.v += (want - this.v) * 0.0015;
+      this.pos += this.v / sr;
+      const x = (this.pos - this.off) * this.bsr, j = Math.floor(x), f = x - j;
+      for (let c = 0; c < out.length; c++) {
+        const s = this.ch[Math.min(c, this.ch.length - 1)];
+        out[c][i] = j >= 0 && j + 1 < len ? (s[j] * (1 - f) + s[j + 1] * f) * Math.min(1, Math.abs(this.v) * 4) : 0;
+      }
+    }
+    if ((this.n += n) >= 1024) { this.n = 0; this.port.postMessage({ type: 'pos', pos: this.pos }); }
+    return true;
+  }
+}
+registerProcessor('scratch', Scratch);`;
+let psReady = false;
+const other = d => d === decks.A ? decks.B : decks.A;
+let xfade = 0.5;
+function applyXfade() {
+  if (!ac) return; const t = ac.currentTime;
+  // DJ curve: each side stays at full level up to the centre, then fades out smoothly past it
+  decks.A.xf.gain.setTargetAtTime(xfade <= 0.5 ? 1 : Math.cos((xfade - 0.5) * Math.PI), t, 0.01);
+  decks.B.xf.gain.setTargetAtTime(xfade >= 0.5 ? 1 : Math.cos((0.5 - xfade) * Math.PI), t, 0.01);
+}
+
+/* ---------- level meters: peak with a fall-off and a 1.5 s peak hold, in dBFS ---------- */
+class Meter {
+  constructor(inputs, stereo) {
+    this.ch = (stereo ? [0, 1] : [0]).map(() => { const a = ac.createAnalyser(); a.fftSize = 1024; return { a, buf: new Float32Array(1024), lvl: -60, hold: -60, ht: 0 }; });
+    if (stereo) { const sp = ac.createChannelSplitter(2); inputs.forEach(n => n.connect(sp)); this.ch.forEach((c, i) => sp.connect(c.a, i)); }
+    else inputs.forEach(n => this.ch.forEach(c => n.connect(c.a)));
+  }
+  read(now) {
+    return this.ch.map(c => {
+      c.a.getFloatTimeDomainData(c.buf); let p = 0; for (let i = 0; i < c.buf.length; i++) { const v = Math.abs(c.buf[i]); if (v > p) p = v; }
+      const db = Math.max(-60, 20 * Math.log10(p + 1e-9));
+      c.lvl = db > c.lvl ? db : Math.max(db, c.lvl - 1.2);           // fast attack, ~70 dB/s fall
+      if (db >= c.hold || now - c.ht > 1500) { c.hold = db; c.ht = now; }
+      return c;
+    });
+  }
+}
+/* ---------- BPM + beat-phase detection ----------
+   The filtering is rendered by an OfflineAudioContext (it runs off the main thread already); the number crunching runs in a
+   Web Worker, so analysing a big folder never freezes the hand cursor. beatCore / waveCore are plain functions: the worker
+   is built from their source, and they also run here if a worker can't be started. */
+function beatCore(x, sr) {
+  const hop = 256, fps = sr / hop, n = Math.floor(x.length / hop);
+  const env = new Float32Array(n), on = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let e = 0; for (let j = i * hop, k = j + hop; j < k; j++) e += x[j] * x[j]; env[i] = Math.sqrt(e / hop); }
+  for (let i = 1; i < n; i++) on[i] = Math.max(0, env[i] - env[i - 1]);
+  const lagOf = b => fps * 60 / b;
+  const acf = l => { const L = Math.round(l); if (L >= n) return 0; let t = 0; for (let i = 0; i + L < n; i++) t += on[i] * on[i + L]; return t / (n - L); };
+  let best = -1, coarse = 120;
+  for (let b = 70; b <= 180; b += 0.5) { const l = lagOf(b), sc = acf(l) + 0.5 * acf(2 * l) + 0.25 * acf(4 * l); if (sc > best) { best = sc; coarse = b; } }
+  const onAt = p => { const i = Math.floor(p), f = p - i; return i + 1 < n ? on[i] * (1 - f) + on[i + 1] * f : 0; };
+  const comb = (b, step) => { const p = lagOf(b); let bs = -1, bp = 0; for (let ph = 0; ph < p; ph += step) { let t = 0; for (let q = ph; q < n; q += p) t += onAt(q); if (t > bs) { bs = t; bp = ph; } } return [bs, bp]; };
+  let fb = coarse, fs = -1;
+  for (let b = coarse - 1.5; b <= coarse + 1.5; b += 0.02) { const [sc] = comb(b, 2); if (sc > fs) { fs = sc; fb = b; } }
+  if (Math.abs(fb - Math.round(fb)) < 0.1) fb = Math.round(fb);
+  const [, ph] = comb(fb, 0.25);
+  return { bpm: Math.round(fb * 100) / 100, b0: (ph / fps) % (60 / fb) };
+}
+// 3 band envelopes for the waveform + loudness for Auto Gain (gated mean power in 0.4 s blocks, like LUFS without K-weighting)
+function waveCore(chs, sr) {
+  const hop = Math.floor(sr / 100), fps = sr / hop, n = Math.floor(chs[0].length / hop);
+  const bands = [0, 1, 2].map(c => {
+    const x = chs[c], a = new Float32Array(n); let mx = 1e-6;
+    for (let i = 0; i < n; i++) { let e = 0; for (let j = i * hop, k = j + hop; j < k; j++) e += x[j] * x[j]; a[i] = Math.sqrt(e / hop); if (a[i] > mx) mx = a[i]; }
+    for (let i = 0; i < n; i++) a[i] /= mx;
+    return a;
+  });
+  const x = chs[3], B = Math.round(sr * 0.4), ms = [];
+  for (let i = 0; i + B <= x.length; i += B) { let e = 0; for (let j = i; j < i + B; j++) e += x[j] * x[j]; ms.push(e / B); }
+  const top = Math.max(1e-12, ...ms), gated = ms.filter(v => v > top * 0.01);
+  const mean = gated.length ? gated.reduce((a, b) => a + b, 0) / gated.length : 1e-12;
+  return { lo: bands[0], mi: bands[1], hi: bands[2], fps, n, loud: 10 * Math.log10(mean + 1e-12) };
+}
+let worker = null, jobId = 0; const jobs = new Map();
+try {
+  const src = `${beatCore}\n${waveCore}\nonmessage = e => { const { id, job, args } = e.data;
+    const r = job === 'beat' ? beatCore(...args) : waveCore(...args);
+    postMessage({ id, r }, job === 'wave' ? [r.lo.buffer, r.mi.buffer, r.hi.buffer] : []); };`;
+  worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  worker.onmessage = e => { const j = jobs.get(e.data.id); if (j) { jobs.delete(e.data.id); j.ok(e.data.r); } };
+  worker.onerror = () => { worker = null; for (const j of jobs.values()) j.retry(); jobs.clear(); };
+} catch (e) { worker = null; }
+function runJob(job, args) {
+  const inline = () => new Promise(ok => setTimeout(() => ok(job === 'beat' ? beatCore(...args) : waveCore(...args))));
+  if (!worker) return inline();
+  return new Promise(ok => { const id = ++jobId; jobs.set(id, { ok, retry: () => inline().then(ok) });
+    const tr = []; args.forEach(a => a instanceof Float32Array ? tr.push(a.buffer) : Array.isArray(a) && a.forEach(b => tr.push(b.buffer)));
+    worker.postMessage({ id, job, args }, tr); });
+}
+async function analyze(buf) {
+  const sr = buf.sampleRate, len = Math.min(buf.length, Math.floor(sr * 150));
+  const o = new OfflineAudioContext(1, len, sr);
+  const s = o.createBufferSource(); s.buffer = buf;
+  const lp = o.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 100; lp.Q.value = 0.7;
+  const lp2 = o.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 100; lp2.Q.value = 0.7;   // kick range only
+  s.connect(lp); lp.connect(lp2); lp2.connect(o.destination); s.start(0);
+  const x = (await o.startRendering()).getChannelData(0).slice();     // a copy we can hand over to the worker
+  return runJob('beat', [x, sr]);
+}
+
+/* ---------- demo loops, synthesized offline: 124 BPM, A minor, 8 bars ---------- */
+async function makeLoop(variant) {
+  const sr = 44100, bpm = 124, beat = 60 / bpm, bars = 8, len = beat * 4 * bars;
+  const o = new OfflineAudioContext(2, Math.round(sr * len), sr);
+  const noise = o.createBuffer(1, sr, sr); const nd = noise.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const bus = o.createDynamicsCompressor(); bus.threshold.value = -14; bus.ratio.value = 4; bus.connect(o.destination);
+  const env = (node, t, peak, a, d) => { const gn = o.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(peak, t + a); gn.gain.exponentialRampToValueAtTime(0.0008, t + a + d); node.connect(gn); gn.connect(bus); return gn; };
+  const kick = t => { const s = o.createOscillator(); s.frequency.setValueAtTime(160, t); s.frequency.exponentialRampToValueAtTime(42, t + 0.12); env(s, t, 1, 0.002, 0.38); s.start(t); s.stop(t + 0.45); };
+  const nz = (t, type, f, peak, d, q = 1) => { const s = o.createBufferSource(); s.buffer = noise; const fl = o.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; s.connect(fl); env(fl, t, peak, 0.001, d); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.05); };
+  const tone = (t, hz, d, peak, wave, cut) => { const s = o.createOscillator(); s.type = wave; s.frequency.value = hz; const fl = o.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(cut * 2.5, t); fl.frequency.exponentialRampToValueAtTime(cut, t + d); fl.Q.value = 6; s.connect(fl); env(fl, t, peak, 0.004, d); s.start(t); s.stop(t + d + 0.05); };
+  const roots = variant === 'A' ? [55, 55, 65.41, 49] : [43.65, 49, 55, 55];
+  for (let bar = 0; bar < bars; bar++) {
+    const root = roots[bar % 4];
+    for (let b = 0; b < 4; b++) {
+      const t = (bar * 4 + b) * beat;
+      kick(t);
+      if (variant === 'A') {
+        nz(t + beat / 2, 'highpass', 7500, 0.35, b === 3 ? 0.22 : 0.06);
+        tone(t + beat / 2, root, beat * 0.4, 0.45, 'sawtooth', 380);
+        tone(t + beat * 0.75, root * 2, beat * 0.2, 0.25, 'sawtooth', 500);
+      } else {
+        if (b % 2 === 1) { nz(t, 'bandpass', 1400, 0.7, 0.18, 1.2); nz(t + 0.012, 'bandpass', 1400, 0.5, 0.16, 1.2); }
+        for (let s = 0; s < 4; s++) nz(t + s * beat / 4, 'highpass', 9000, s === 2 ? 0.3 : 0.14, 0.035);
+        for (let s = 1; s < 4; s++) tone(t + s * beat / 4, root, beat * 0.2, 0.4, 'square', 300);
+        if (b === 2 && bar % 2 === 0) [root * 8, root * 8 * 1.189, root * 8 * 1.498].forEach(f => tone(t + beat / 2, f, beat * 0.9, 0.08, 'sawtooth', 1800));
+      }
+    }
+  }
+  return o.startRendering();
+}
+/* 3-band waveform (Rekordbox-style colours): rendered at 11 kHz to keep memory small */
+const waveCache = new WeakMap();
+const AG_TARGET = -13, AG_MIN = -12, AG_MAX = 6;           // Auto Gain: bring every track to about the same loudness
+let autoGain = true;
+async function analyzeWave(buf) {
+  if (waveCache.has(buf)) return waveCache.get(buf);
+  const sr = 11025, len = Math.ceil(buf.duration * sr), o = new OfflineAudioContext(4, len, sr);
+  const s = o.createBufferSource(); s.buffer = buf; const m = o.createChannelMerger(4);
+  const f = (type, fr, q, ch) => { const b = o.createBiquadFilter(); b.type = type; b.frequency.value = fr; b.Q.value = q; s.connect(b); b.connect(m, 0, ch); };
+  f('lowpass', 200, 0.7, 0); f('bandpass', 1000, 0.6, 1); f('highpass', 3000, 0.7, 2); f('highpass', 40, 0.7, 3);
+  m.connect(o.destination); s.start();
+  const r = await o.startRendering(), chs = [0, 1, 2, 3].map(c => r.getChannelData(c).slice());
+  const w = await runJob('wave', [chs, sr]);      // exact frame rate (110 samples = 100.23 fps), or the picture drifts against the beat grid
+  w.ov = null; w.ag = Math.max(AG_MIN, Math.min(AG_MAX, AG_TARGET - w.loud));
+  waveCache.set(buf, w); return w;
+}
+let autoCue = true, quantize = true;
+/* Auto Cue: the first real hit, not the first faint sound. Weight the bass (usually the kick), find the first frame
+   that reaches the level of the track's strong peaks, walk back to where that attack starts, then snap to the beat grid. */
+function lastHit(w) {                     // where the track's last strong section ends (before a fade-out / tail)
+  const n = w.n, s = new Float32Array(n); for (let i = 0; i < n; i++) s[i] = w.lo[i] + 0.5 * w.mi[i] + 0.3 * w.hi[i];
+  const peak = [...s].sort((x, y) => x - y)[Math.floor(n * 0.95)] || 1;
+  let i = n - 1; while (i > 0 && s[i] < peak * 0.6) i--; return i / w.fps;
+}
+function firstHit(w, bpm, b0) {
+  const n = w.n, s = new Float32Array(n);
+  for (let i = 0; i < n; i++) s[i] = w.lo[i] + 0.5 * w.mi[i] + 0.3 * w.hi[i];
+  const peak = [...s].sort((x, y) => x - y)[Math.floor(n * 0.95)] || 1;
+  let i = 0; while (i < n && s[i] < peak * 0.6) i++;
+  if (i >= n) return 0;
+  while (i < n - 1 && s[i + 1] > s[i]) i++;                 // climb to the top of that first peak
+  let a = i; while (a > 0 && i - a < 15 && s[a - 1] < s[a] && s[a - 1] > peak * 0.05) a--;   // back to the start of the attack
+  let t = a / w.fps;
+  if (bpm) { const p = 60 / bpm, q = b0 + Math.round((t - b0) / p) * p; if (q >= 0 && Math.abs(q - t) < 0.06) t = q; }
+  return Math.max(0, t);
+}
+async function prepDeck(d) {
+  const buf = d.buffer; if (!buf) return;
+  let w; try { w = await analyzeWave(buf); } catch (e) { return; }
+  if (d.buffer !== buf) return;
+  d.wave = w; d.firstBeat = firstHit(w, d.bpm, d.b0); d.lastHit = lastHit(w); d.ag = w.ag; d.applyTrim();
+  if (autoCue && !d.loop && !d.playing && d.pos === 0 && d.cue === 0) d.cue = d.pos = d.firstBeat;
+}
+const demoBuf = {};
+async function loadDemo(k) {
+  if (!demoBuf[k]) demoBuf[k] = await makeLoop(k);
+  decks[k].load(demoBuf[k], 'Demo loop ' + k, true, 124, 0);
+}
+
+/* ---------- sync ---------- */
+function syncParams(d) {
+  const o = other(d); if (!d.bpm || !o.bpm) return null;
+  const target = o.bpm * o.rate, m = Math.pow(2, Math.round(Math.log2(target / d.bpm)));
+  return { m, rate: Math.max(0.5, Math.min(1.5, target / (d.bpm * m))) };
+}
+const PS_LAT = 0.025;                     // average delay of the key-lock pitch shifter (half its 50 ms window)
+const heardT = d => d.time() - (d.keylock && d.ps ? PS_LAT * d.rate : 0);
+function alignPhase(d) {
+  const o = other(d), sp = syncParams(d);
+  if (!sp || !o.playing || !d.buffer) return;
+  const pd = 60 / (d.bpm * sp.m), po = 60 / o.bpm;
+  const fo = (((heardT(o) - o.b0) / po) % 1 + 1) % 1, fd = (((heardT(d) - d.b0) / pd) % 1 + 1) % 1;
+  let delta = fo - fd; if (delta > 0.5) delta -= 1; if (delta < -0.5) delta += 1;
+  if (Math.abs(delta) > 0.005) d.seek(d.time() + delta * pd);
+}
+/* AUTO MIX: beat-aware transition. Sync the incoming deck, start it from its cue on the next bar of the outgoing deck,
+   move the crossfader over N bars and swap the bass in the middle. Without BPM: a plain timed crossfade. */
+let tempoBack = false;                    // after AUTO MIX: false = the new track keeps the mix tempo (default), true = glides back to its own
+let amKL = null, am = null, amBars = 8, blend = null, autoDJ = false, autoIdx = -1;
+function blendTick() {                     // after a mix: the new track eases back to its own tempo
+  if (!blend || am) return;
+  const b = blend, f = Math.min(1, (ac.currentTime - b.t0) / b.dur), r = b.r0 + (1 - b.r0) * f * f * (3 - 2 * f);
+  if (b.d.sync || b.d.jog || b.d.scr) { blend = null; return; }
+  b.d.setRate(r); const tc = ctl(b.d.name + 'tempo'); tc.value = Math.max(-1, Math.min(1, (r - 1) / b.d.range));
+  if (f >= 1) { blend = null; if (amKL && amKL.d === b.d && !amKL.prev) b.d.setKeyLock(false); amKL = null; }
+}
+// Auto DJ: mix automatically before the playing track's last section and load the next library track on the free deck
+function autoDJTick() {
+  if (!autoDJ || am || !ac) return;
+  const A = decks.A, B = decks.B, live = A.playing && !B.playing ? A : B.playing && !A.playing ? B : null;
+  if (!live || live.loop || live.lastHit == null || !other(live).buffer) return;
+  const lead = (amBars * 4 + 16) * 60 / ((live.bpm || 120) * live.rate);      // transition + up to one phrase of waiting
+  if ((live.lastHit - live.time()) / live.rate < lead) automixToggle();
+}
+function autoDJNext(freed) {
+  if (!autoDJ || !lastView.length) return;
+  autoIdx = autoIdx < 0 ? brIdx : autoIdx;
+  for (let k = 1; k <= lastView.length; k++) {
+    const e = lastView[(autoIdx + k) % lastView.length];
+    if (e && e.name !== decks.A.title && e.name !== decks.B.title) { autoIdx = lastView.indexOf(e); loadEntry(e, freed.name); setStatus(`Auto DJ: next up on deck ${freed.name}: ${e.name}`); return; }
+  }
+}
+const ctl = id => controls.find(c => c.id === id);
+const setCtl = (id, v) => { const c = ctl(id); c.value = v; c.set(v); };
+function automixToggle() {
+  if (am) { automixEnd(false); setStatus('Auto mix cancelled'); return; }
+  if (!ac) return;
+  const A = decks.A, B = decks.B;
+  const from = A.playing && !B.playing ? A : B.playing && !A.playing ? B : xfade < 0.5 ? A : B, to = other(from);
+  if (!from.playing) { setStatus('Auto mix needs a playing deck'); return; }
+  if (!to.buffer) { setStatus(`Load a track on deck ${to.name} first`); return; }
+  if (to.playing) to.pause();
+  to.pos = to.cue;
+  let beats = !!(from.bpm && to.bpm);
+  if (beats) {                              // only beat-sync when the tempo change stays musical (≤ 12%); otherwise a clean fade, like a DJ would
+    const target = from.bpm * from.rate, m = Math.pow(2, Math.round(Math.log2(target / to.bpm)));
+    if (Math.abs(target / (to.bpm * m) - 1) > 0.12) beats = false;
+  }
+  if (beats) { amKL = { d: to, prev: to.keylock }; if (!to.keylock) to.setKeyLock(true); to.sync = true; from.sync = false; updateSync(); }
+  const vIn = ctl(to.name + 'vol').value, vOut = ctl(from.name + 'vol').value;
+  setCtl('xf', 0.5);                       // crossfader stays in the centre; the channel faders do the work
+  setCtl(to.name + 'low', -1); setCtl(to.name + 'vol', 0);
+  let wait = 0;
+  if (beats) {
+    const p = 60 / from.bpm, t = from.time(), bar = 4 * p;
+    // start on the next 4-bar phrase of the outgoing track, counted from its first beat (DJs mix on phrases, not just bars)
+    const org = from.firstBeat != null ? from.firstBeat : from.b0, phrase = 4 * bar;
+    let next = org + Math.ceil((t - org) / phrase + 1e-6) * phrase;
+    wait = (next - t) / from.rate; if (wait < 0.4) wait += phrase / from.rate;
+  }
+  am = { from, to, beats, startAt: ac.currentTime + wait, started: false, inVol: vIn > 0.1 ? vIn : 0.85, outVol: vOut > 0.1 ? vOut : 0.85,
+         dur: beats ? amBars * 4 * 60 / (from.bpm * from.rate) : 8, swapped: false, filt0: ctl(from.name + 'filt').value };
+  setStatus(beats ? `Auto mix: ${from.name} → ${to.name} over ${amBars} bars, beat-synced, starting on the next phrase (${Math.round(wait)} s)` : `Auto mix: ${from.name} → ${to.name}: ${from.bpm && to.bpm ? 'tempos too far apart to sync' : 'no BPM'}, 8 s fade`);
+}
+function automixTick() {
+  if (!am) return;
+  const now = ac.currentTime;
+  if (!am.started) {
+    if (now < am.startAt - 0.01) return;
+    am.to.play(); if (am.beats) alignPhase(am.to); am.started = true; am.t0 = now;
+  }
+  const mine = [am.to.name + 'vol', am.from.name + 'vol', 'xf'];
+  if (grabs.size && [...grabs.values()].some(gr => mine.includes(gr.c.id))) { automixEnd(false); setStatus('Auto mix stopped: you took over the faders'); return; }
+  const f = Math.min(1, (now - am.t0) / am.dur), sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  setCtl(am.to.name + 'vol', am.inVol * sm(f / 0.5));               // first half: bring the new track up
+  setCtl(am.from.name + 'vol', am.outVol * (1 - sm((f - 0.5) / 0.5))); // second half: close the old one
+  const w = sm((f - 0.3) / 0.4);                                      // bass hand-over across the middle
+  setCtl(am.to.name + 'low', -1 + w); setCtl(am.from.name + 'low', -w);
+  if (am.beats) setCtl(am.from.name + 'filt', am.filt0 + (0.55 - am.filt0) * sm((f - 0.5) / 0.5));   // outgoing: high-pass sweep on the way out
+  if (f >= 1) automixEnd(true);
+}
+function automixEnd(done) {
+  const a = am; am = null; if (!a) return;
+  setCtl(a.from.name + 'filt', a.filt0 || 0);
+  if (done) {
+    a.from.pause(); setCtl(a.from.name + 'low', 0); setCtl(a.to.name + 'low', 0); setCtl(a.to.name + 'vol', a.inVol); setCtl(a.from.name + 'vol', a.outVol);
+    a.to.sync = false;
+    const glide = tempoBack && a.beats && Math.abs(a.to.rate - 1) > 0.002;
+    if (!glide && amKL && amKL.d === a.to && !amKL.prev) a.to.keyLockOffSmooth();   // Key Lock was only for the blend: its pitch shifting thins the sound, so give the user's setting back
+    if (!glide) amKL = null;
+    if (glide) blend = { d: a.to, r0: a.to.rate, t0: ac.currentTime, dur: 16 * 60 / (a.to.bpm * a.to.rate) };   // glide back to its own tempo over 4 bars
+    setStatus(`Auto mix done: deck ${a.to.name} is live`);
+    if (autoDJ) setTimeout(() => autoDJNext(a.from), 400);
+  }
+  else { setCtl(a.to.name + 'low', 0); setCtl(a.from.name + 'low', 0); if (!a.started) setCtl(a.to.name + 'vol', a.inVol); }
+}
+function updateSync() {
+  for (const d of [decks.A, decks.B]) {
+    if (!d.sync || d.jog || d.scr) continue;
+    const sp = syncParams(d); if (!sp) continue;
+    // phase lock: keep nudging the rate by up to ±1% so small BPM-estimate errors never let the beats drift apart
+    let r = sp.rate; const o = other(d);
+    if (d.playing && o.playing && d.bpm && o.bpm && !o.scr) {
+      const pd = 60 / (d.bpm * sp.m), po = 60 / o.bpm;
+      const fo = (((heardT(o) - o.b0) / po) % 1 + 1) % 1, fd = (((heardT(d) - d.b0) / pd) % 1 + 1) % 1;
+      let delta = fo - fd; if (delta > 0.5) delta -= 1; if (delta < -0.5) delta += 1;
+      d.phaseErr = delta; d.phaseMs = delta * pd / d.rate * 1000;
+      if (Math.abs(delta) > 0.25) { alignPhase(d); continue; }
+      r *= 1 + Math.max(-0.01, Math.min(0.01, delta * 0.08));
+    }
+    if (Math.abs(d.rate - r) > 2e-4) d.setRate(r);
+    const need = Math.abs(sp.rate - 1);
+    if (need > d.range) d.range = need <= 0.16 ? 0.16 : 0.5;
+    const c = controls.find(c => c.id === d.name + 'tempo');
+    c.value = Math.max(-1, Math.min(1, (sp.rate - 1) / d.range));
+  }
+}
+
+/* ---------- controls (positions in 0..1 of stage, Deck A on the left of the screen) ---------- */
+const controls = [];
+function deckControls(k, mirrorX) {
+  // Pioneer-style: mixer strip in the centre, deck = loops on top, jog in the middle, tempo on the inner side, transport + hot cues at the bottom
+  const X = x => mirrorX ? 1 - x : x, d = decks[k];
+  const row = xs => mirrorX ? xs.map((_, i) => 1 - xs[xs.length - 1 - i]) : xs;
+  const add = c => { c.deck = k; c.color = d.color; c.value = c.def; controls.push(c); };
+  const mx = X(0.41);
+  add({ id: k + 'trim', type: 'knob', x: mx, y: 0.222, r: 0.03, nolabel: true, label: 'TRIM ' + k, min: -1, max: 1, def: 0, detent: true, set: v => { d.trimDb = v * 12; d.applyTrim(); }, fmt: v => (v >= 0 ? '+' : '') + (v * 12).toFixed(1) + 'dB' });
+  [['high', 'HI', 0.305], ['mid', 'MID', 0.39], ['low', 'LOW', 0.475]].forEach(([band, label, y]) =>
+    add({ id: k + band, type: 'knob', x: mx, y, r: 0.04, nolabel: true, label: label + ' ' + k, min: -1, max: 1, def: 0, detent: true, set: v => d.setEQ(band, v), fmt: v => v < -0.97 ? 'KILL' : (v < 0 ? v * 26 : v * 8).toFixed(1) + 'dB' }));
+  add({ id: k + 'filt', type: 'knob', x: mx, y: 0.56, r: 0.04, nolabel: true, label: 'FILTER ' + k, min: -1, max: 1, def: 0, detent: true, set: v => d.setFilter(v), fmt: v => Math.abs(v) < 0.02 ? 'off' : (v < 0 ? 'LP ' : 'HP ') + Math.round(Math.abs(v) * 100) + '%' });
+  add({ id: k + 'pfl', type: 'pad', x: X(0.466), y: 0.678, pw: 0.023, ph: 0.025, label: 'CUE', pfl: true, press: () => {
+    d.pfl = !d.pfl; if (d.cueTap) d.cueTap.gain.setTargetAtTime(d.pfl ? 1 : 0, ac.currentTime, 0.01);
+    if (d.pfl && hp.el && !$('outHp').value) setStatus('CUE is on. Choose where the headphones go below (e.g. AirPods), or Split Cue.');
+  } });
+  add({ id: k + 'vol', type: 'vfader', x: mx, y1: 0.665, y2: 0.92, nolabel: true, hw: 0.026, label: 'VOL ' + k, min: 0, max: 1, def: 0.85, set: v => d.setVol(v), fmt: v => Math.round(v * 100) + '%' });
+  [1, 2, 4, 8].forEach((n, i) =>
+    add({ id: k + 'lp' + n, type: 'pad', x: row([0.075, 0.13, 0.185, 0.24])[i], y: 0.25, pw: 0.024, ph: 0.03, label: String(n), lpBase: n,
+      press: () => { const v = n * d.loopBank; d.loopSize = v; d.loopBeats(v); } }));
+  // ◀ / ▶ halve or double the four loop pads (1/32 … 32 beats, no wrap-around)
+  add({ id: k + 'lpL', type: 'pad', x: row([0.085, 0.23])[0], y: 0.318, pw: 0.022, ph: 0.021, label: '◀', plain: true, color: d.color, repeat: true, press: () => { d.loopBank = Math.max(1 / 32, d.loopBank / 2); } });
+  add({ id: k + 'lpR', type: 'pad', x: row([0.085, 0.23])[1], y: 0.318, pw: 0.022, ph: 0.021, label: '▶', plain: true, color: d.color, repeat: true, press: () => { d.loopBank = Math.min(4, d.loopBank * 2); } });
+  add({ id: k + 'sync', type: 'button', x: X(0.31), y: 0.25, r: 0.046, label: 'SYNC', press: () => { d.sync = !d.sync; if (d.sync) { other(d).sync = false; updateSync(); alignPhase(d); } } });
+  const jc = { id: k + 'jog', type: 'jog', x: X(0.165), y: 0.495, r: 0.135, label: 'JOG ' + k, fmt: () => d.scr ? 'SCRATCH' : d.jog && d.jog.playing ? 'NUDGE' : 'SCRUB' };
+  jc.start = (px, py) => { if (Math.hypot(px - jc.x * W, py - jc.y * H) < jc.r * H * 0.7) d.scratchStart(); else d.jogStart(); };
+  jc.move = dy => d.scr ? d.scratchMove(dy) : d.jogMove(dy);
+  jc.release = () => d.scr ? d.scratchEnd() : d.jogEnd();
+  add(jc);
+  // NEEDLE SEARCH: pinch on the deck's overview waveform to jump there; keep the pinch and move to run through the track
+  const nx = mirrorX ? [0.663, 0.97] : [0.03, 0.337];
+  add({ id: k + 'needle', type: 'needle', x1: nx[0], x2: nx[1], y1: 0.088, y2: 0.142, label: 'SEARCH ' + k, lastSeek: 0,
+    seekTo: (px, force) => {
+      const c = controls.find(q => q.id === k + 'needle'), now = performance.now(); if (!d.buffer) return;
+      clearTimeout(c.tm); if (!force && now - c.lastSeek < 70) { c.tm = setTimeout(() => c.seekTo(px, true), 75); return; }   // the last move always lands
+      c.lastSeek = now; const f = Math.max(0, Math.min(1, (px - c.x1 * W) / ((c.x2 - c.x1) * W))); d.seek(f * d.dur()); c.at = f;
+    }, fmt: () => '' });
+  // ½ GRID: move the beat grid by half a beat when the analysis locked onto an off-beat bass instead of the kick
+  add({ id: k + 'grid', type: 'pad', x: k === 'A' ? 0.215 : 0.848, y: 0.158,   // same spot in both headers (they are not mirrored)
+    pw: 0.03, ph: 0.018, label: '½ GRID', plain: true, color: d.color, press: () => {
+    if (!d.bpm) return; const p = 60 / d.bpm; d.b0 = (d.b0 + p / 2) % p;
+    const e = lib.find(q => q.name === d.title); if (e) e.b0 = d.b0;
+    if (d.sync && other(d).playing) alignPhase(d);
+    setStatus(`Deck ${k}: beat grid moved half a beat. The beat lines should now sit on the kicks.`);
+  } });
+  add({ id: k + 'trange', type: 'pad', x: X(0.31), y: 0.70, pw: 0.032, ph: 0.02, label: 'RANGE', trange: true, plain: true, color: d.color, press: () => {
+    const R3 = [0.08, 0.16, 0.5], nr = R3[(R3.indexOf(d.range) + 1) % 3] || 0.08, tc = controls.find(q => q.id === k + 'tempo');
+    d.range = nr; tc.value = Math.max(-1, Math.min(1, (d.rate - 1) / nr)); setStatus(`Deck ${k} tempo range ±${Math.round(nr * 100)}%`);
+  } });
+  add({ id: k + 'tempo', type: 'vfader', x: X(0.31), y1: 0.355, y2: 0.64, label: 'TEMPO', min: -1, max: 1, def: 0, detent: true, invert: true, set: v => d.setRate(1 + v * d.range), fmt: v => (v >= 0 ? '+' : '') + (v * d.range * 100).toFixed(1) + '%' });
+  add({ id: k + 'key', type: 'pad', x: X(0.31), y: 0.76, pw: 0.032, ph: 0.024, label: 'KEY LOCK', key: true, press: () => d.setKeyLock(!d.keylock) });
+  // outer column: SLIP · BEAT JUMP ◀ ▶ (size = the last loop size) · BRAKE
+  add({ id: k + 'slip', type: 'pad', x: X(0.05), y: 0.39, pw: 0.024, ph: 0.026, label: 'SLIP', slip: true, press: () => { d.slip = !d.slip; if (!d.slip) d.shadow = null; } });
+  add({ id: k + 'jmpL', type: 'pad', x: X(0.05), y: 0.47, pw: 0.024, ph: 0.026, label: 'JUMP', jump: -1, plain: true, color: d.color, press: () => d.beatJump(-1) });
+  add({ id: k + 'jmpR', type: 'pad', x: X(0.05), y: 0.55, pw: 0.024, ph: 0.026, label: 'JUMP', jump: 1, plain: true, color: d.color, press: () => d.beatJump(1) });
+  add({ id: k + 'brake', type: 'pad', x: X(0.05), y: 0.63, pw: 0.024, ph: 0.026, label: 'BRAKE', brake: true, press: () => d.brakeStart(), release: () => d.brakeUp() });
+  add({ id: k + 'load', type: 'pad', x: X(0.405), y: 0.16, pw: 0.034, ph: 0.026, label: 'LOAD ' + k, plain: true, press: () => loadBrowsed(k) });
+  add({ id: k + 'cue', type: 'button', x: X(0.085), y: 0.755, r: 0.064, label: 'CUE', press: () => d.cueDown(),
+    drag: (px, py, gr) => { const t = find(px, py); gr.over = t && t.id === k + 'play' ? t : null; },
+    release: gr => { if (gr && gr.over && d.cuePrev) { d.cuePrev = false; gr.over.flash = performance.now(); } else d.cueUp(); } });   // drop CUE on PLAY = keep playing
+  add({ id: k + 'play', type: 'button', x: X(0.19), y: 0.755, r: 0.064, label: '▶', press: () => { d.playBtn(); if (d.playing && d.sync) alignPhase(d); } });
+  for (let i = 0; i < 4; i++)
+    add({ id: k + 'hc' + i, type: 'pad', x: row([0.08, 0.14, 0.20, 0.26])[i], y: 0.885, pw: 0.026, ph: 0.026, small: true, label: String(i + 1), hc: i,
+      press: gr => { if (d.padMode === 'fx') { gr.fx = i; gr.depth = 0.5; d.fxStart(i, 0.5); } else d.hot(i); },
+      drag: (px, py, gr) => { if (gr.fx == null) return; gr.depth = Math.max(0, Math.min(1, 0.5 + (gr.sy - py) / H * 2.5)); d.fxDepth(i, gr.depth); },
+      release: gr => { if (gr && gr.fx != null) d.fxStop(gr.fx); else d.hotUp(); },
+      hold: () => { d.cues[i] = null; } });
+  add({ id: k + 'mode', type: 'pad', x: X(0.32), y: 0.885, pw: 0.024, ph: 0.026, label: 'FX', mode: true, press: () => { d.padMode = d.padMode === 'fx' ? 'cue' : 'fx'; } });
+}
+deckControls('A', false); deckControls('B', true);
+controls.push({ id: 'auto', type: 'pad', x: 0.5, y: 0.78, pw: 0.036, ph: 0.026, label: 'AUTO MIX', plain: true, color: '#7cff6b', automix: true, press: () => automixToggle() });
+controls.push({ id: 'brUp', type: 'pad', x: 0.475, y: 0.16, pw: 0.021, ph: 0.026, label: '▲', plain: true, color: '#c6cad8', repeat: true, press: () => browse(-1) });
+controls.push({ id: 'brDn', type: 'pad', x: 0.525, y: 0.16, pw: 0.021, ph: 0.026, label: '▼', plain: true, color: '#c6cad8', repeat: true, press: () => browse(1) });
+controls.push({ id: 'xf', type: 'hfader', x1: 0.452, x2: 0.548, y: 0.895, label: 'CROSSFADER', min: 0, max: 1, def: 0.5, value: 0.5, color: '#ffffff', set: v => { xfade = v; applyXfade(); }, fmt: v => v < 0.03 ? 'A' : v > 0.97 ? 'B' : 'A ' + Math.round((1 - v) * 100) + ' · B ' + Math.round(v * 100) });
+const applyAll = () => controls.forEach(c => c.set && c.set(c.value));
+
+const R = () => H * 0.052, PW = () => 0.027, PH = () => 0.042;
+const CUECOL = ['#ffd241', '#7cff6c', '#b98cff', '#ff8a3d'];   // 1 digit off the UI yellow/green on purpose: the looks recolour UI colours, hot cue colours must stay distinct
+function hit(c, px, py) {
+  if (c.type === 'pad') return Math.abs(px - c.x * W) < (c.pw || PW()) * W && Math.abs(py - c.y * H) < (c.ph || PH()) * H;
+  if (c.type === 'needle') return px > c.x1 * W && px < c.x2 * W && py > c.y1 * H && py < c.y2 * H;
+  if (c.type === 'jog') return Math.hypot(px - c.x * W, py - c.y * H) < c.r * H;
+  if (c.type === 'knob' || c.type === 'button') return Math.hypot(px - c.x * W, py - c.y * H) < (c.r ? c.r * H : R()) * (c.type === 'knob' && c.r ? 1.2 : 1.3);
+  if (c.type === 'vfader') return Math.abs(px - c.x * W) < W * (c.hw || 0.04) && py > c.y1 * H - R() && py < c.y2 * H + R();
+  if (c.type === 'hfader') return Math.abs(py - c.y * H) < H * 0.05 && px > c.x1 * W - R() && px < c.x2 * W + R();
+}
+const find = (px, py) => controls.find(c => hit(c, px, py)) || null;
+
+const grabs = new Map();
+const TAP_GAP = 600;
+let lastTap = null;                        // { c, t, x, y }: the last quick, still pinch on a control                      // double pinch: the second pinch must start within this many ms of letting go
+function grabStart(key, px, py, ox = px, oy = py, dwell = null) {
+  let c = find(px, py);
+  // The second pinch of a double pinch counts on the same control even if it lands a little off: opening and closing the
+  // fingers moves the cursor (the point between thumb and index), which can push it off a small knob.
+  const lt = lastTap, hand0 = !key.startsWith('m');
+  if (hand0 && lt && performance.now() - lt.t < TAP_GAP && Math.hypot(px - lt.x, py - lt.y) < H * 0.15 && (!c || (c.type !== 'button' && c.type !== 'pad'))) c = lt.c;
+  if (!c) return null;
+  if (hand0 && c.tapT && performance.now() - c.tapT >= TAP_GAP && performance.now() - c.tapT < 1500) setStatus(`${c.label}: second pinch came ${((performance.now() - c.tapT) / 1000).toFixed(2)} s after the first; it has to be within ${TAP_GAP / 1000} s to reset.`);
+  if (c.type === 'button' || c.type === 'pad') {
+    if (dwell && find(dwell.x, dwell.y) !== c) return null;
+    const gr = { c, button: true, t: performance.now(), fired: false, sx: ox, sy: oy }; grabs.set(key, gr); c.flash = gr.t; c.press(gr); return c; }
+  if (c.id.endsWith('tempo')) { decks[c.deck].sync = false; if (blend && blend.d === decks[c.deck]) blend = null; }   // a hand on TEMPO takes over from sync and the after-mix tempo glide
+  if (c.type === 'jog') c.start(px, py);
+  if (c.type === 'needle') { c.seekTo(px, true); grabs.set(key, { c, sx: ox, sy: oy, sv: 0, t0: performance.now(), needle: true }); return c; }
+  const now = performance.now();
+  const dtOk = key.startsWith('m') || dblReset;
+  const hand = !key.startsWith('m');
+  if (dtOk && c.def !== undefined && c.tapT && (hand ? !c.tapKey.startsWith('m') : c.tapKey === key) && now - c.tapT < (hand ? TAP_GAP : 350)) {
+    c.value = c.def; c.set(c.def); c.tapT = 0; c.flash = now; setStatus(c.label + ' reset'); lastTap = null;
+    if (c.id.endsWith('tempo')) decks[c.deck].sync = false;
+  }
+  const gr = { c, sx: ox, sy: oy, sv: c.value, t0: now, mv: 0 };
+  // ↺ reset by dragging: leave the control's lane toward the middle of the screen (the crossfader: upward) and it snaps
+  // back to its default and lets go. Leaving on the other side just lets go.
+  if (hand && c.def !== undefined) gr.rs = c.type === 'hfader' ? 'up' : c.x < 0.5 ? 1 : -1;
+  if (c.type === 'knob') {        // a knob opens a lane around the pinch: top = max, bottom = min; leaving it sideways lets go
+    const span = c.max - c.min, k = H * KNOB_TRAVEL;
+    gr.box = { x: c.x * W, hw: W * 0.045, top: oy - (c.max - c.value) / span * k, bot: oy + (c.value - c.min) / span * k };
+  }
+  grabs.set(key, gr); return c;
+}
+function dragReset(key, gr) {
+  const c = gr.c; c.value = c.def; c.set(c.def); c.flash = performance.now(); setStatus(c.label + ' reset');
+  if (c.id.endsWith('tempo')) decks[c.deck].sync = false;
+  gr.mv = H; grabEnd(key);
+}
+const KNOB_TRAVEL = 0.32;            // hand travel (share of the screen height) for a knob's whole range
+function grabMove(key, px, py) {
+  const gr = grabs.get(key); if (!gr) return;
+  if (gr.button) { if (gr.c.drag) gr.c.drag(px, py, gr); return; }
+  const c = gr.c; if (c.type === 'jog') { c.move((gr.sy - py) / H); return; }
+  if (c.type === 'needle') { c.seekTo(px); return; }
+  gr.mv = Math.max(gr.mv || 0, Math.hypot(px - gr.sx, py - gr.sy));
+  const span = c.max - c.min; let v;
+  if (c.type === 'knob' && gr.box && !key.startsWith('m')) {
+    const b = gr.box, m = H * 0.06;
+    if (Math.abs(px - gr.sx) > b.hw * 1.15 && gr.rs && Math.sign(px - gr.sx) === gr.rs) { dragReset(key, gr); return; }
+    if (Math.abs(px - gr.sx) > b.hw * 1.15 || py < b.top - m || py > b.bot + m) { gr.mv = H; grabEnd(key); return; }   // out of the lane: let go
+  }
+  if ((c.type === 'vfader' || c.type === 'hfader') && !key.startsWith('m')) {   // faders: an invisible lane around the track; wander too far and it lets go
+    const out = c.type === 'vfader'
+      ? Math.abs(px - c.x * W) > W * ((c.hw || 0.04) + 0.025) || py < c.y1 * H - H * 0.08 || py > c.y2 * H + H * 0.08
+      : Math.abs(py - c.y * H) > H * 0.08 || px < c.x1 * W - W * 0.05 || px > c.x2 * W + W * 0.05;
+    const toReset = gr.rs && (c.type === 'hfader' ? py < c.y * H - H * 0.08 : Math.abs(px - c.x * W) > W * ((c.hw || 0.04) + 0.012) && Math.sign(px - c.x * W) === gr.rs);   // the reset side is closer than the let-go side
+    if (toReset) { dragReset(key, gr); return; }
+    if (out) { gr.mv = H; grabEnd(key); return; }
+  }
+  if (c.type === 'knob') v = gr.sv + (gr.sy - py) / (H * KNOB_TRAVEL) * span;
+  else if (c.type === 'vfader') v = gr.sv + (c.invert ? -1 : 1) * (gr.sy - py) / ((c.y2 - c.y1) * H) * span;
+  else v = gr.sv + (px - gr.sx) / ((c.x2 - c.x1) * W) * span;
+  v = Math.max(c.min, Math.min(c.max, v));
+  if (c.detent && Math.abs(v) < 0.05) v = 0;
+  if (v !== c.value) { c.value = v; c.set(v); }
+}
+const grabEnd = key => {
+  const gr = grabs.get(key); if (!gr) return;
+  if (gr.c.release) gr.c.release(gr);
+  const c = gr.c, now = performance.now();
+  if (!gr.button && c.def !== undefined) {
+    // a "tap" = a short pinch where the hand stays put on screen (finger settling may still nudge the value a little)
+    // a tap = a short pinch that hardly changed the value OR hardly moved the hand (as in the first versions, plus the movement test)
+    const hand = !key.startsWith('m'), held = now - gr.t0, quick = held < (hand ? 600 : 280);
+    const small = Math.abs(c.value - gr.sv) < 0.04 * (c.max - c.min), still = (gr.mv || 0) < H * (hand ? 0.045 : 0.01);
+    c.tapT = quick && (still || (hand && small)) ? now : 0; c.tapKey = key;
+    if (hand && !c.tapT && gr.mv < H) setStatus(`${c.label}: not counted as a tap (${!quick ? 'held ' + (held / 1000).toFixed(2) + ' s' : 'moved'}). For a reset: two short pinches.`);
+    if (c.tapT && hand) { c.value = gr.sv; c.set(gr.sv); }      // undo the tiny nudge a tap may have caused
+    if (c.tapT && hand) { lastTap = { c, t: now, x: gr.sx, y: gr.sy }; setStatus(c.label + ': pinch again now to reset'); } else if (hand) lastTap = null;
+  }
+  grabs.delete(key);
+};
+
+let mouse = null;
+const mpos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * DPR, (e.clientY - r.top) * DPR]; };
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const [x, y] = mpos(e); mouse = { x, y, down: true }; grabStart('m' + e.pointerId, x, y); });
+cv.addEventListener('pointermove', e => { const [x, y] = mpos(e); mouse = { x, y, down: e.buttons > 0 }; grabMove('m' + e.pointerId, x, y); });
+cv.addEventListener('pointerup', e => { grabEnd('m' + e.pointerId); if (mouse) mouse.down = false; });
+// double click / double pinch reset is handled in grabStart
+
+/* ---------- hand tracking ---------- */
+let lastFrameAt = 0, landmarker = null, hands = [], lastVT = -1, fps = 0, lastT = performance.now(), frames = 0, infer = 0;
+const handState = new Map();
+let rot = 0, srcKey = '';
+const sc = document.createElement('canvas'), sx = sc.getContext('2d');
+let frameSrc = { el: video, w: 1280, h: 720 };
+function grabFrame() {
+  const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return frameSrc;
+  if (!rot) return (frameSrc = { el: video, w: vw, h: vh });
+  const sw = rot % 180 ? vh : vw, sh = rot % 180 ? vw : vh;
+  if (sc.width !== sw || sc.height !== sh) { sc.width = sw; sc.height = sh; }
+  sx.save(); sx.translate(sw / 2, sh / 2); sx.rotate(rot * Math.PI / 180); sx.drawImage(video, -vw / 2, -vh / 2); sx.restore();
+  return (frameSrc = { el: sc, w: sw, h: sh });
+}
+/* ---------- play area: four corners of the table → the whole controller ---------- */
+let area = null, areaOff = [0, 0], areaH = null, areaRef = null, areaCand = null, areaCal = null;
+const AC_NAMES = ['top-left', 'top-right', 'bottom-right', 'bottom-left'], AC_POS = [[0.1, 0.14], [0.9, 0.14], [0.9, 0.86], [0.1, 0.86]];
+/* Play area with both hands: pinch at two corners at the same time, pull both hands to the other two corners,
+   let go, then confirm (✓) or redo (↺) with a pinch. Without it the whole picture is used (automatic). */
+const AC_OK = { x: 0.36, y: 0.62, w: 0.12, h: 0.12 }, AC_REDO = { x: 0.52, y: 0.62, w: 0.12, h: 0.12 };
+function startAreaCal() {
+  if (!landmarker) { openAreaEditor(); return; }            // no hand tracking yet: fall back to dragging corners
+  if (areaCal) { area = areaCal.prev; updateAreaH(); areaCal = null; setStatus('Play area setup cancelled'); returnToSetup(); return; }
+  for (const k of [...grabs.keys()]) if (!k.startsWith('m')) grabs.delete(k);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  areaCal = { phase: 'wait', down: {}, start: null, cur: {}, quad: null, prev: area, msg: '', wait: performance.now() + 500 };
+  area = null; areaOff = [0, 0]; updateAreaH();               // raw camera mapping while marking
+  setStatus('Play area: pinch with both hands at two corners, then pull to the other two');
+}
+function areaCalHand(st, ratio, lms, now, key) {
+  const raw = st.acP ? ratio < calib.off : ratio < calib.on;
+  let edge = 0;
+  if (raw !== !!st.acP) { if (!st.acS) st.acS = now; if (now - st.acS > 90) { st.acP = raw; st.acS = 0; st.pinched = raw; edge = raw ? 1 : -1; } } else st.acS = 0;
+  const cam = [(lms[4].x + lms[8].x) / 2, (lms[4].y + lms[8].y) / 2], c = areaCal;
+  if (now < c.wait) return;
+  if (c.phase === 'wait') {
+    if (edge === 1) c.down[key] = { t: now, p: cam };
+    if (edge === -1) delete c.down[key];
+    const ks = Object.keys(c.down);
+    if (ks.length >= 2) {                                     // two hands pinching together → start the drag
+      const [a, b] = ks.slice(0, 2);
+      c.phase = 'drag'; c.start = { [a]: c.down[a].p, [b]: c.down[b].p }; c.cur = { [a]: cam, [b]: cam }; c.cur[a] = c.down[a].p; c.cur[b] = c.down[b].p; c.keys = [a, b];
+    } else if (ks.length === 1) c.msg = 'Now pinch with the other hand too';
+  } else if (c.phase === 'drag') {
+    if (c.keys.includes(key)) { if (st.acP) c.cur[key] = cam; if (edge === -1) finishDrag(); }
+  } else if (c.phase === 'confirm' && edge === 1) {
+    const [x, y] = toCanvas({ x: cam[0], y: cam[1] }), inR = r => x > r.x * W && x < (r.x + r.w) * W && y > r.y * H && y < (r.y + r.h) * H;
+    if (inR(AC_OK)) acceptArea(); else if (inR(AC_REDO)) { c.phase = 'wait'; c.down = {}; c.quad = null; c.msg = ''; c.wait = now + 400; }
+  }
+}
+function finishDrag() {
+  const c = areaCal, [a, b] = c.keys, cv = q => toCanvas({ x: q[0], y: q[1] });
+  // left / right hand by where they are on screen; top / bottom by which of start or end is higher
+  const hands = [a, b].map(k => ({ s: c.start[k], e: c.cur[k] })).sort((h1, h2) => cv(h1.s)[0] - cv(h2.s)[0]);
+  const tb = hn => cv(hn.s)[1] <= cv(hn.e)[1] ? [hn.s, hn.e] : [hn.e, hn.s];
+  const [lt, lb] = tb(hands[0]), [rt, rb] = tb(hands[1]);
+  const Q = [lt, rt, rb, lb], P = Q.map(cv);
+  const w = Math.min(P[1][0] - P[0][0], P[2][0] - P[3][0]), hh = Math.min(P[3][1] - P[0][1], P[2][1] - P[1][1]);
+  if (w < W * 0.2 || hh < H * 0.12) { c.phase = 'wait'; c.down = {}; c.msg = 'That area is too small: start with your hands further apart and pull further'; return; }
+  c.quad = Q; c.phase = 'confirm'; c.msg = '';
+}
+function acceptArea() {
+  const c = areaCal, cx = c.quad.reduce((s, v) => s + v[0], 0) / 4, cy = c.quad.reduce((s, v) => s + v[1], 0) / 4;
+  area = { q: c.quad.map(([x, y]) => [cx + (x - cx) * 1.04, cy + (y - cy) * 1.04]), palm: recentPalm(5000) || undefined };
+  areaCal = null; areaOff = [0, 0]; areaCand = null; updateAreaH(); saveArea(); areaRef = grayFrame();
+  $('areaBtn').classList.add('on');
+  setStatus('Play area saved. "Automatic" goes back to the whole picture.'); camNote('✓ Play area set'); returnToSetup();
+}
+function useWholePicture() {
+  if (areaCal) areaCal = null;
+  area = null; updateAreaH(); saveArea(); hideRecal(); $('areaBtn').classList.remove('on');
+  setStatus('Automatic: the whole camera picture is used'); camNote('✓ Automatic play area (whole picture)');
+}
+function drawAreaCal() {
+  const c = areaCal;
+  g.fillStyle = 'rgba(7,8,13,.72)'; g.fillRect(0, 0, W, H);
+  const cv = q => toCanvas({ x: q[0], y: q[1] });
+  if (c.phase === 'drag' || c.phase === 'confirm') {
+    const pts = c.phase === 'confirm' ? c.quad.map(cv) : null;
+    if (pts) {
+      g.fillStyle = 'rgba(124,255,107,.15)'; g.strokeStyle = '#7cff6b'; g.lineWidth = 4 * DPR;
+      g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.stroke();
+    } else {
+      const [a, b] = c.keys, sa = cv(c.start[a]), sb = cv(c.start[b]), ea = cv(c.cur[a]), eb = cv(c.cur[b]);
+      g.fillStyle = 'rgba(255,210,63,.15)'; g.strokeStyle = '#ffd23f'; g.lineWidth = 4 * DPR;
+      g.beginPath(); g.moveTo(...sa); g.lineTo(...sb); g.lineTo(...eb); g.lineTo(...ea); g.closePath(); g.fill(); g.stroke();
+    }
+  }
+  const t = c.phase === 'wait' ? ['Play area', 'Put both hands on two corners of where you want to play (for example the top-left and top-right) and pinch with both at the same time']
+    : c.phase === 'drag' ? ['Keep pinching…', 'Pull both hands to the other two corners, then let go']
+    : ['Use this play area?', 'Pinch ✓ to use it or ↺ to draw it again'];
+  label(t[0], W / 2, H * 0.36, H * 0.045, '#fff', 'center', 800);
+  label(t[1], W / 2, H * 0.44, H * 0.025, '#ffd23f', 'center', 600);
+  if (c.msg) label(c.msg, W / 2, H * 0.5, H * 0.023, '#ff8a3d', 'center', 600);
+  if (c.phase === 'confirm') for (const [r, txt, col] of [[AC_OK, '✓ USE', '#7cff6b'], [AC_REDO, '↺ REDO', '#ffd23f']]) {
+    g.fillStyle = col + '33'; g.strokeStyle = col; g.lineWidth = 3 * DPR; g.beginPath(); g.roundRect(r.x * W, r.y * H, r.w * W, r.h * H, 12 * DPR); g.fill(); g.stroke();
+    label(txt, (r.x + r.w / 2) * W, (r.y + r.h / 2) * H, H * 0.03, col, 'center', 800);
+  }
+  label('Click "Play area" again to cancel · "Automatic" uses the whole picture', W / 2, H * 0.92, H * 0.02, '#8a90a6', 'center', 400);
+}
+function solveH(src, dst) {                       // 4 point pairs → 3×3 homography (h33 = 1)
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) { const [x, y] = src[i], [u, v] = dst[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
+  for (let c = 0; c < 8; c++) {
+    let pv = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[pv][c])) pv = r;
+    [A[c], A[pv]] = [A[pv], A[c]]; [b[c], b[pv]] = [b[pv], b[c]];
+    for (let r = 0; r < 8; r++) { if (r === c) continue; const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+  }
+  return [...b.map((v, i) => v / A[i][i]), 1];
+}
+const applyH = (m, x, y) => { const w = m[6] * x + m[7] * y + m[8]; return [(m[0] * x + m[1] * y + m[2]) / w, (m[3] * x + m[4] * y + m[5]) / w]; };
+const areaQuad = () => area.q.map(([x, y]) => [x + areaOff[0], y + areaOff[1]]);
+function updateAreaH() { areaH = area ? solveH(areaQuad(), [[0, 0], [1, 0], [1, 1], [0, 1]]) : null; }
+function loadArea() {
+  setTimeout(() => $('areaBtn') && $('areaBtn').classList.toggle('on', !!area));
+  let m = {}; try { m = JSON.parse(localStorage.getItem('djcam-area') || '{}'); } catch (e) {}
+  const v = m[srcKey]; area = v ? (Array.isArray(v) ? { q: v } : { q: v.q, palm: v.palm }) : null;
+  areaOff = [0, 0]; areaRef = null; areaCand = null; updateAreaH(); hideRecal();
+}
+function saveArea() {
+  let m = {}; try { m = JSON.parse(localStorage.getItem('djcam-area') || '{}'); } catch (e) {}
+  if (area) m[srcKey] = { q: area.q, palm: area.palm }; else delete m[srcKey];
+  try { localStorage.setItem('djcam-area', JSON.stringify(m)); } catch (e) {}
+}
+function drawTri(ctx, img, s, d) {                // affine-map one source triangle onto one canvas triangle
+  const s00 = s[1][0] - s[0][0], s01 = s[2][0] - s[0][0], s10 = s[1][1] - s[0][1], s11 = s[2][1] - s[0][1], det = s00 * s11 - s01 * s10; if (!det) return;
+  const d00 = d[1][0] - d[0][0], d01 = d[2][0] - d[0][0], d10 = d[1][1] - d[0][1], d11 = d[2][1] - d[0][1];
+  const a = (d00 * s11 - d01 * s10) / det, c = (d01 * s00 - d00 * s01) / det, b = (d10 * s11 - d11 * s10) / det, dd = (d11 * s00 - d10 * s01) / det;
+  const e = d[0][0] - a * s[0][0] - c * s[0][1], f = d[0][1] - b * s[0][0] - dd * s[0][1];
+  const cx = (d[0][0] + d[1][0] + d[2][0]) / 3, cy = (d[0][1] + d[1][1] + d[2][1]) / 3;
+  ctx.save(); ctx.beginPath(); d.forEach(([x, y], i) => { const X = cx + (x - cx) * 1.01, Y = cy + (y - cy) * 1.01; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.clip();
+  ctx.setTransform(a, b, c, dd, e, f); ctx.drawImage(img, 0, 0); ctx.restore();
+}
+function drawFrame(ctx, f) {
+  if (areaH) {                                    // straighten the table so it fills the controller
+    const q = areaQuad().map(([x, y]) => [x * f.w, y * f.h]), D = [[0, 0], [W, 0], [W, H], [0, H]];
+    drawTri(ctx, f.el, [q[0], q[1], q[2]], [D[0], D[1], D[2]]); drawTri(ctx, f.el, [q[0], q[2], q[3]], [D[0], D[2], D[3]]);
+    return;
+  }
+  const s = Math.max(W / f.w, H / f.h), dw = f.w * s, dh = f.h * s;
+  ctx.save(); if (mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); } ctx.drawImage(f.el, (W - dw) / 2, (H - dh) / 2, dw, dh); ctx.restore();
+}
+function toCanvas(lm) {
+  if (areaH) { const [u, v] = applyH(areaH, lm.x, lm.y); return [u * W, v * H]; }
+  const vw = frameSrc.w, vh = frameSrc.h;
+  const s = Math.max(W / vw, H / vh), ox = (vw * s - W) / 2, oy = (vh * s - H) / 2;
+  const x = lm.x * vw * s - ox;
+  return [mirror ? W - x : x, lm.y * vh * s - oy];
+}
+function loadCalib() {
+  try { const c = JSON.parse(localStorage.getItem('djcam-calib')); if (c && c.on < c.off) return c; } catch (e) {}
+  return { on: 0.33, off: 0.5, custom: false };
+}
+let calib = loadCalib(), calibRun = null;
+function histAt(st, t) { for (let i = st.hist.length - 1; i >= 0; i--) if (st.hist[i].t <= t) return st.hist[i]; return st.hist[0]; }
+const pct = (a, q) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.floor(q * s.length)))]; };
+function calibSample(r) {
+  const c = calibRun, now = performance.now();
+  if (now < c.wait) return;
+  if (c.step === 1) { c.rel.push(r); if (c.rel.length >= 90) { c.step = 2; c.wait = now + 1200; } }
+  else { c.med = c.med || pct(c.rel, 0.5); c.weak = r > c.med * 0.6; if (!c.weak) { c.pin.push(r); if (c.pin.length >= 60) finishCalib(); } }
+}
+function finishCalib() {
+  const hi = pct(calibRun.pin, 0.9), lo = pct(calibRun.rel, 0.1), gap = lo - hi;
+  calibRun = null; $('calib').classList.remove('on'); returnToSetup();
+  if (gap < 0.04) { setStatus('Calibration failed: pinch and relaxed hand looked almost the same. Try again with your hand closer to the camera.'); return; }
+  calib = { on: +(hi + gap * 0.4).toFixed(3), off: +(hi + gap * 0.75).toFixed(3), custom: true };
+  try { localStorage.setItem('djcam-calib', JSON.stringify(calib)); } catch (e) {}
+  $('calib').textContent = 'Calibrate pinch ✓';
+  setStatus(`Calibration saved. Pinch grabs below ${calib.on} and releases above ${calib.off} (your relaxed hand: ${lo.toFixed(2)}, pinch: ${hi.toFixed(2)})`);
+}
+/* One Euro filter (Casiez, Roussel & Vogel, CHI 2012): the cut-off frequency rises with speed */
+class OneEuro {
+  constructor(minCutoff, beta, dCutoff = 1) { this.mc = minCutoff; this.beta = beta; this.dc = dCutoff; this.x = null; this.dx = 0; this.t = 0; }
+  static a(cutoff, dt) { const tau = 1 / (2 * Math.PI * cutoff); return 1 / (1 + tau / dt); }
+  filter(x, t) {
+    if (this.x == null) { this.x = x; this.t = t; return x; }
+    const dt = Math.max(1e-3, t - this.t); this.t = t;
+    const dxRaw = (x - this.x) / dt;
+    this.dx += OneEuro.a(this.dc, dt) * (dxRaw - this.dx);
+    const cutoff = this.mc + this.beta * Math.abs(this.dx);
+    this.x += OneEuro.a(cutoff, dt) * (x - this.x);
+    return this.x;
+  }
+}
+// positions are in screen heights (0…1), so the settings don't depend on the window size
+const SMOOTH = [null, { name: 'One Euro · steady', mc: 0.6, beta: 4 }, { name: 'One Euro · fast', mc: 1.2, beta: 12 }];
+let smooth = 2;                            // default: One Euro · fast
+try { const s = +localStorage.getItem('djcam-smooth'); if (s >= 0 && s <= 2 && localStorage.getItem('djcam-smooth') !== null) smooth = s; } catch (e) {}
+let handSeq = 0, dblReset = true, palmLog = [];
+const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const recentPalm = ms => median(palmLog.filter(([t]) => performance.now() - t < ms).map(([, v]) => v));
+try { dblReset = localStorage.getItem('djcam-dbl') !== '0'; } catch (e) {}
+function matchHands(list) {
+  // MediaPipe's left/right labels can flip between frames; follow each hand by where its wrist was last frame instead
+  const pts = list.map(lms => { const [x, y] = toCanvas(lms[0]); return [x, y]; }), keys = new Array(list.length).fill(null), used = new Set(), pairs = [];
+  pts.forEach(([x, y], i) => { for (const [k, st] of handState) if (st.wx != null) pairs.push([Math.hypot(x - st.wx, y - st.wy), i, k]); });
+  pairs.sort((a, b) => a[0] - b[0]);
+  for (const [dd, i, k] of pairs) if (keys[i] == null && !used.has(k) && dd < W * 0.3) { keys[i] = k; used.add(k); }
+  return keys.map((k, i) => { k = k || 'h' + (++handSeq); const st = handState.get(k); if (st) { st.wx = pts[i][0]; st.wy = pts[i][1]; } else handState.set(k, { _new: true, wx: pts[i][0], wy: pts[i][1] }); return k; });
+}
+function processHands(res) {
+  // drop weak detections (a ghost hand on a pattern or shadow usually comes with a low score)
+  if (res.landmarks && res.handedness) { const keep = res.landmarks.map((_, i) => (res.handedness[i]?.[0]?.score ?? 1) >= 0.6);
+    res = { landmarks: res.landmarks.filter((_, i) => keep[i]), handedness: res.handedness.filter((_, i) => keep[i]) }; }
+  const now = performance.now(), keysNow = matchHands(res.landmarks || []);
+  hands = (res.landmarks || []).map((lms, i) => {
+    const cat = res.handedness?.[i]?.[0]?.categoryName || 'H';
+    const key = keysNow[i];
+    const ar = frameSrc.w / frameSrc.h;
+    const dist = (a, b) => Math.hypot((lms[a].x - lms[b].x) * ar, lms[a].y - lms[b].y);
+    const ratio = dist(4, 8) / Math.max(1e-4, dist(0, 9));
+    palmLog.push([now, dist(0, 9)]); if (palmLog.length > 400) palmLog.splice(0, 100);
+    const [tx, ty] = toCanvas(lms[4]), [ix, iy] = toCanvas(lms[8]);
+    const rawX = (tx + ix) / 2, rawY = (ty + iy) / 2;
+    let st = handState.get(key);
+    if (!st || st._new) st = { x: rawX, y: rawY, pinched: false, since: 0, hist: [], wx: st ? st.wx : 0, wy: st ? st.wy : 0, col: cat === 'Left' ? '#21d4fd' : '#ff3d8b' };
+    if (smooth === 0) { st.x += (rawX - st.x) * 0.55; st.y += (rawY - st.y) * 0.55; st.ratio = ratio; }
+    else {                                    // One Euro: strong smoothing when the hand is still, almost none when it moves fast
+      const P = SMOOTH[smooth], ts = now / 1000;
+      if (!st.fx || st.fxMode !== smooth) { st.fx = new OneEuro(P.mc, P.beta); st.fy = new OneEuro(P.mc, P.beta); st.fr = new OneEuro(1.5, 0.5); st.fxMode = smooth; }
+      st.x = st.fx.filter(rawX / H, ts) * H; st.y = st.fy.filter(rawY / H, ts) * H; st.ratio = ratio;
+    }
+    st.hist.push({ t: now, x: st.x, y: st.y }); while (now - st.hist[0].t > 700) st.hist.shift();
+    handState.set(key, st);
+    const out = { key, lms, st, color: st.col };
+    if (calibRun) { calibSample(ratio); return out; }
+    if (areaCal) { areaCalHand(st, ratio, lms, now, key); return out; }
+    if (!$('setup').hidden) return out;
+    const raw = st.pinched ? ratio < calib.off : ratio < calib.on;   // pinch detection stays on the raw measure (it already has its own debounce)
+    if (raw !== st.pinched) {
+      if (!st.since) st.since = now;
+      if (now - st.since >= 50) {           // the new state must hold ~70ms before it counts
+        const t0 = st.since; st.pinched = raw; st.since = 0; st.rmin = ratio; st.fz = null;
+        if (raw) { const pre = histAt(st, t0 - 40), dwell = histAt(st, t0 - 220); grabStart(key, pre.x, pre.y, st.x, st.y, dwell); }
+        else grabEnd(key);
+      }
+    } else { st.since = 0; if (st.pinched) {
+      /* Only a firm pinch moves the control. When the fingers start to open, the cursor (the point between thumb and index)
+         slides, and that used to drag the value along until the hand was fully open. Now the control freezes as soon as the
+         pinch loosens past the middle of its range, and picks up again without a jump if the pinch closes again. */
+      st.rmin = Math.min(st.rmin + 0.002, ratio);
+      const gr = grabs.get(key), firm = ratio <= Math.max(st.rmin + 0.5 * (calib.on - st.rmin), st.rmin + 0.03);
+      if (firm) { if (st.fz) { if (gr && !gr.button) { gr.sx += st.x - st.fz.x; gr.sy += st.y - st.fz.y; } st.fz = null; } grabMove(key, st.x, st.y); }
+      else if (!st.fz) st.fz = { x: st.x, y: st.y };
+    } }
+    return out;
+  });
+  const live = new Set(hands.map(h => h.key));
+  for (const [k, st] of [...handState]) {
+    if (live.has(k)) { st.lost = 0; continue; }
+    st.lost = st.lost || performance.now();                     // a hand that drops out for a moment keeps its grab
+    if (performance.now() - st.lost > 250) { handState.delete(k); grabEnd(k); }
+  }
+}
+
+/* ---------- drawing ---------- */
+function resize() {
+  DPR = window.devicePixelRatio || 1;
+  W = cv.width = Math.round(cv.clientWidth * DPR); H = cv.height = Math.round(cv.clientHeight * DPR);
+}
+const ro = new ResizeObserver(resize); ro.observe(cv);
+const fmtT = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+function hoverSet() {
+  const s = new Set();
+  for (const h of hands) if (!h.st.pinched) { const c = find(h.st.x, h.st.y); if (c) s.add(c); }
+  if (mouse && !mouse.down) { const c = find(mouse.x, mouse.y); if (c) s.add(c); }
+  for (const gr of grabs.values()) { s.add(gr.c); if (gr.over) s.add(gr.over); }
+  return s;
+}
+const setFont = (size, weight) => { g.font = `${weight} ${Math.round(size * (themeKey === 'night' ? 1.06 : 1))}px ${TH.font}`; };
+function label(t, x, y, size, color, align = 'center', weight = 600) {
+  setFont(size, weight); g.direction = 'ltr';
+  g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, x, y);
+  return g.measureText(t).width;
+}
+function fit(t, maxW, size, weight) {
+  setFont(size, weight); if (g.measureText(t).width <= maxW) return t;
+  while (t.length > 1 && g.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t + '…';
+}
+function panel(x1, x2, color) {
+  g.fillStyle = `rgba(8,10,18,${TH.panelAlpha || .55})`; g.strokeStyle = color + (themeKey === 'classic' ? '55' : '99'); g.lineWidth = 1.5 * DPR;
+  g.beginPath(); g.roundRect(x1 * W, 0.04 * H, (x2 - x1) * W, 0.92 * H, 18 * DPR); g.fill(); g.stroke();
+}
+function deckHeader(k, x1, x2) {
+  const d = decks[k], pad = 0.015 * W, y = 0.08 * H;
+  const bx = x1 * W + pad, bw = (x2 - x1) * W - pad * 2;
+  const hw = label('DECK ' + k, bx, y, H * 0.035, d.color, 'left', 800);
+  label(fit(d.title, bw - hw - pad, H * 0.024, 400), x2 * W - pad, y, H * 0.024, '#c6cad8', 'right', 400);
+  const by = 0.098 * H, bh = 0.034 * H;
+  g.fillStyle = '#ffffff10'; g.fillRect(bx, by, bw, bh);
+  const dur = d.dur(), t = d.time();
+  if (dur) {
+    if (d.wave) {
+      const w = d.wave, cols = Math.max(1, Math.floor(bw / DPR));
+      if (!w.ov || w.ov.width !== cols || w.ov.height !== Math.round(bh)) {
+        const oc = document.createElement('canvas'); oc.width = cols; oc.height = Math.round(bh); const ox = themed(oc.getContext('2d')), hh = oc.height;
+        for (let x = 0; x < cols; x++) {
+          const a = Math.floor(x / cols * w.n), b = Math.max(a + 1, Math.floor((x + 1) / cols * w.n)); let l = 0, mi = 0, hi = 0;
+          for (let i = a; i < b && i < w.n; i++) { if (w.lo[i] > l) l = w.lo[i]; if (w.mi[i] > mi) mi = w.mi[i]; if (w.hi[i] > hi) hi = w.hi[i]; }
+          ox.fillStyle = '#2b6cff'; ox.fillRect(x, hh * (1 - l), 1, hh * l);
+          ox.fillStyle = '#ff9f1c'; ox.fillRect(x, hh * (1 - mi * 0.8), 1, hh * mi * 0.8);
+          ox.fillStyle = '#ffffff'; ox.fillRect(x, hh * (1 - hi * 0.55), 1, hh * hi * 0.55);
+        }
+        w.ov = oc;
+      }
+      g.globalAlpha = 0.9; g.drawImage(w.ov, bx, by, bw, bh); g.globalAlpha = 1;
+      g.fillStyle = 'rgba(7,8,13,.55)'; g.fillRect(bx, by, bw * t / dur, bh);
+      g.fillStyle = d.color; g.fillRect(bx + bw * t / dur - DPR, by - 3 * DPR, 2 * DPR, bh + 6 * DPR);
+    } else { g.fillStyle = d.color; g.fillRect(bx, by + bh - 4 * DPR, bw * t / dur, 4 * DPR); }
+    if (d.lp) { g.fillStyle = '#7cff6b66'; g.fillRect(bx + bw * d.lp[0] / dur, by - 3 * DPR, Math.max(2 * DPR, bw * (d.lp[1] - d.lp[0]) / dur), bh + 6 * DPR); }
+    g.fillStyle = '#ffffff'; g.fillRect(bx + bw * d.cue / dur - DPR, by - 4 * DPR, 2 * DPR, bh + 8 * DPR);
+    d.cues.forEach((c, i) => { if (c == null) return; const mx = bx + bw * c / dur; g.fillStyle = CUECOL[i]; g.beginPath(); g.moveTo(mx - 5 * DPR, by - 7 * DPR); g.lineTo(mx + 5 * DPR, by - 7 * DPR); g.lineTo(mx, by); g.fill(); });
+  }
+  const ry = by + bh + 0.026 * H;
+  const bpmTxt = d.bpm ? (d.bpm * d.rate).toFixed(1) : d.analyzing ? '…' : '--.-';
+  setFont(H * 0.036, 800); const w1 = g.measureText('188.8').width;     // fixed slot: the number is right-aligned in it, so "BPM" never moves
+  label(bpmTxt, bx + w1, ry, H * 0.036, '#fff', 'right', 800);
+  const w2 = label('BPM', bx + w1 + 6 * DPR, ry + H * 0.004, H * 0.02, '#8a90a6', 'left', 600);
+  if (d.bpm && dur) {
+    const beat = Math.floor((t - d.b0) / (60 / d.bpm) + 1e-3), idx = ((beat % 4) + 4) % 4;
+    for (let i = 0; i < 4; i++) {
+      g.fillStyle = d.playing && i === idx ? (i === 0 ? '#ffd23f' : d.color) : '#ffffff2a';
+      g.beginPath(); g.arc(bx + w1 + w2 + 22 * DPR + i * H * 0.026, ry, H * 0.0085, 0, 7); g.fill();
+    }
+  }
+  label(dur ? fmtT(t) + ' / ' + fmtT(dur) : 'no track', bx + bw, ry, H * 0.022, '#8a90a6', 'right', 400);
+}
+function drawLanes() {
+  for (const gr of grabs.values()) if (gr.box) { const c = gr.c;
+    const b = gr.box, lx = gr.sx - b.hw, t = (c.value - c.min) / (c.max - c.min), vy = b.bot - (b.bot - b.top) * t;
+    g.fillStyle = '#07080dd9'; g.beginPath(); g.roundRect(lx, b.top, b.hw * 2, b.bot - b.top, 10 * DPR); g.fill();
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 2 * DPR; g.stroke();
+    if (c.detent) { const zy = b.bot - (b.bot - b.top) * (0 - c.min) / (c.max - c.min); g.strokeStyle = '#ffffff55'; g.beginPath(); g.moveTo(lx + 6 * DPR, zy); g.lineTo(lx + b.hw * 2 - 6 * DPR, zy); g.stroke(); }
+    g.fillStyle = '#ffd23f44'; g.fillRect(lx + 3 * DPR, vy, b.hw * 2 - 6 * DPR, b.bot - vy - 3 * DPR);
+    g.fillStyle = '#ffd23f'; g.fillRect(lx + 3 * DPR, vy - 2 * DPR, b.hw * 2 - 6 * DPR, 4 * DPR);
+    label('MAX', gr.sx, b.top + H * 0.018, H * 0.016, '#8a90a6', 'center', 700); label('MIN', gr.sx, b.bot - H * 0.018, H * 0.016, '#8a90a6', 'center', 700);
+  }
+}
+function drawResetChips() {
+  for (const [key, gr] of grabs) if (gr.rs) {
+    const c = gr.c, hs = handState.get(key); if (!hs) continue;
+    // how close the hand is to the reset edge: 0 = far, 1 = at the edge (it fires there)
+    let x, y, near;
+    if (c.type === 'hfader') { const ey = c.y * H - H * 0.08; x = hs.x; y = ey - H * 0.04; near = 1 - Math.min(1, Math.max(0, (hs.y - ey) / (H * 0.07))); }
+    else {
+      const edge = c.type === 'knob' ? gr.sx + gr.rs * gr.box.hw * 1.15 : c.x * W + gr.rs * W * ((c.hw || 0.04) + 0.012);
+      near = 1 - Math.min(1, Math.max(0, (edge - hs.x) * gr.rs / (W * 0.06)));
+      const ww = W * 0.075 * (1 + 0.3 * near); x = edge + gr.rs * (ww / 2 + 3 * DPR); y = hs.y + H * 0.042;   // just under the value readout   // the chip starts right at the edge: touch it and it resets
+    }
+    const atDef = c.value === c.def, sc = 1 + 0.3 * near, w = W * 0.075 * sc, h = H * 0.065 * sc;
+    if (near > 0.05 && !atDef) {                     // a growing glow and a guide line toward the chip
+      g.globalAlpha = 0.25 + 0.5 * near; g.strokeStyle = '#ffd23f'; g.lineWidth = (2 + 3 * near) * DPR; g.setLineDash([6 * DPR, 6 * DPR]);
+      g.beginPath(); g.moveTo(hs.x, hs.y); g.lineTo(x, y); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#ffd23f'; g.beginPath(); g.roundRect(x - w / 2 - 6 * DPR * near, y - h / 2 - 6 * DPR * near, w + 12 * DPR * near, h + 12 * DPR * near, 12 * DPR); g.fill();
+      g.globalAlpha = 1;
+    }
+    g.fillStyle = atDef ? '#1b1f2bcc' : near > 0.6 ? '#ffffff' : '#ffd23f'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 8 * DPR); g.fill();
+    if (!atDef) { g.strokeStyle = '#07080d'; g.lineWidth = 2 * DPR; g.stroke(); }
+    const tc = atDef ? '#8a90a6' : '#07080d';
+    label('↺', x - w * 0.3, y, H * 0.034 * sc, tc, 'center', 800);
+    label('RESET', x + w * 0.12, y, H * 0.021 * sc, tc, 'center', 800);
+  }
+}
+function drawControl(c, hot) {
+  const r = c.r && c.type !== 'jog' ? c.r * H : R(), lw = Math.max(2, H * 0.006), now = performance.now();
+  const accent = hot ? '#ffd23f' : c.color;
+  if (c.tapT && !c.tapKey.startsWith('m') && now - c.tapT < TAP_GAP && c.def !== undefined && c.value !== c.def) {   // "pinch again to reset" hint after the first tap
+    const t = (c.value - c.min) / (c.max - c.min), tt = c.invert ? 1 - t : t;
+    const cx = c.type === 'hfader' ? (c.x1 + (c.x2 - c.x1) * t) * W : c.x * W, cy = c.type === 'vfader' ? (c.y2 - (c.y2 - c.y1) * tt) * H : c.y * H, rr = c.type === 'knob' ? r * 1.55 : r * 1.1;
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 2 * DPR; g.setLineDash([4 * DPR, 4 * DPR]); g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.stroke(); g.setLineDash([]);
+  }
+  if (c.type === 'knob') {
+    const x = c.x * W, y = c.y * H, t = (c.value - c.min) / (c.max - c.min);
+    const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, a = a0 + (a1 - a0) * t, mid = (a0 + a1) / 2;
+    g.fillStyle = hot ? '#3a3212' : '#151824'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    if (hot) { g.strokeStyle = '#ffd23f'; g.lineWidth = 2.5 * DPR; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); }
+    g.lineCap = 'round'; g.lineWidth = lw * 1.4; g.strokeStyle = '#ffffff1f'; g.beginPath(); g.arc(x, y, r * 1.18, a0, a1); g.stroke();
+    g.strokeStyle = accent; g.beginPath(); g.arc(x, y, r * 1.18, Math.min(mid, a), Math.max(mid, a)); g.stroke();
+    g.lineWidth = lw; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(x + Math.cos(a) * r * 0.25, y + Math.sin(a) * r * 0.25); g.lineTo(x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.85); g.stroke();
+    if (!c.nolabel) label(c.label, x, y + r * 1.62, H * 0.024, hot ? '#ffd23f' : '#c6cad8');
+  } else if (c.type === 'vfader' || c.type === 'hfader') {
+    const v = c.type === 'vfader', t = (c.value - c.min) / (c.max - c.min);
+    const [ax, ay, bx, by] = v ? [c.x * W, c.y2 * H, c.x * W, c.y1 * H] : [c.x1 * W, c.y * H, c.x2 * W, c.y * H];
+    const tt = c.invert ? 1 - t : t, kx = ax + (bx - ax) * tt, ky = ay + (by - ay) * tt;
+    g.lineCap = 'round'; g.lineWidth = lw * 1.6; g.strokeStyle = '#ffffff26'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+    if (c.detent) { g.strokeStyle = '#ffffff66'; g.lineWidth = DPR * 2; const mx = (ax + bx) / 2, my = (ay + by) / 2; g.beginPath(); if (v) { g.moveTo(mx - r * .7, my); g.lineTo(mx + r * .7, my); } else { g.moveTo(mx, my - r * .7); g.lineTo(mx, my + r * .7); } g.stroke(); }
+    if (!c.detent && v) { g.strokeStyle = accent; g.lineWidth = lw * 1.6; g.beginPath(); g.moveTo(ax, ay); g.lineTo(kx, ky); g.stroke(); }
+    const kw = v ? r * 1.5 : r * 0.55, kh = v ? r * 0.55 : r * 1.5;
+    const synced = c.id.endsWith('tempo') && decks[c.deck].sync;
+    g.fillStyle = hot ? '#ffd23f' : synced ? c.color : '#e9ecf5'; g.beginPath(); g.roundRect(kx - kw / 2, ky - kh / 2, kw, kh, 5 * DPR); g.fill();
+    if (c.detent && c.value === 0) {         // at zero: small marks either side of the handle, so "reset" is visible at a glance
+      g.strokeStyle = c.color; g.lineWidth = 3 * DPR; g.beginPath();   // in the control's own colour
+      if (v) { g.moveTo(kx - kw / 2 - 14 * DPR, ky); g.lineTo(kx - kw / 2 - 4 * DPR, ky); g.moveTo(kx + kw / 2 + 4 * DPR, ky); g.lineTo(kx + kw / 2 + 14 * DPR, ky); }
+      else { g.moveTo(kx, ky - kh / 2 - 14 * DPR); g.lineTo(kx, ky - kh / 2 - 4 * DPR); g.moveTo(kx, ky + kh / 2 + 4 * DPR); g.lineTo(kx, ky + kh / 2 + 14 * DPR); }
+      g.stroke();
+    }
+    if (hot) { const o = 5 * DPR; g.strokeStyle = '#ffd23f'; g.lineWidth = 2.5 * DPR; g.beginPath(); g.roundRect(kx - kw / 2 - o, ky - kh / 2 - o, kw + 2 * o, kh + 2 * o, 8 * DPR); g.stroke(); }   // hover ring, readable in every look
+    g.fillStyle = '#07080d'; if (v) g.fillRect(kx - kw / 2 + 4 * DPR, ky - DPR, kw - 8 * DPR, 2 * DPR); else g.fillRect(kx - DPR, ky - kh / 2 + 4 * DPR, 2 * DPR, kh - 8 * DPR);
+    if (v && (c.nolabel || c.id.endsWith('tempo'))) {} else if (v) label(c.id.endsWith('tempo') ? 'TEMPO ±' + Math.round(decks[c.deck].range * 100) : c.label, ax, ay + r * 0.95, H * 0.024, hot ? '#ffd23f' : '#c6cad8');
+    else { label(c.label, (ax + bx) / 2, ay - r * 1.05, H * 0.017, hot ? '#ffd23f' : '#8a90a6', 'center', 700); }   // above the track, inside the panel
+  } else if (c.type === 'needle') {
+    if (hot) {
+      g.strokeStyle = '#ffd23f'; g.lineWidth = 2 * DPR; g.beginPath(); g.roundRect(c.x1 * W - 4 * DPR, c.y1 * H, (c.x2 - c.x1) * W + 8 * DPR, (c.y2 - c.y1) * H, 6 * DPR); g.stroke();
+      label('NEEDLE SEARCH', (c.x1 + c.x2) / 2 * W, c.y2 * H + H * 0.012, H * 0.016, '#ffd23f', 'center', 800);
+    }
+  } else if (c.type === 'jog') {
+    const x = c.x * W, y = c.y * H, jr = c.r * H, d = decks[c.deck], held = d.jog || d.scr;
+    g.fillStyle = hot ? '#1b1810' : '#0d0f17'; g.beginPath(); g.arc(x, y, jr, 0, 7); g.fill();
+    g.lineWidth = lw; g.strokeStyle = hot ? '#ffd23f' : c.color + '99'; g.stroke();
+    g.fillStyle = d.scr ? '#2a2410' : '#151824'; g.beginPath(); g.arc(x, y, jr * 0.7, 0, 7); g.fill();
+    g.lineWidth = DPR; g.strokeStyle = '#ffffff22'; g.beginPath(); g.arc(x, y, jr * 0.7, 0, 7); g.stroke();
+    label('NUDGE', x, y + jr * 0.85, H * 0.016, d.jog && d.jog.playing ? '#ffd23f' : '#ffffff55', 'center', 700);
+    const a = d.time() * Math.PI * 2 * 0.5556 - Math.PI / 2;
+    g.lineCap = 'round'; g.lineWidth = lw * 1.6; g.strokeStyle = held ? '#ffd23f' : '#fff';
+    g.beginPath(); g.moveTo(x + Math.cos(a) * jr * 0.74, y + Math.sin(a) * jr * 0.74); g.lineTo(x + Math.cos(a) * jr * 0.94, y + Math.sin(a) * jr * 0.94); g.stroke();
+    const dur = d.dur();
+    if (dur) { g.lineWidth = lw; g.strokeStyle = c.color; g.beginPath(); g.arc(x, y, jr * 0.6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d.time() / dur); g.stroke(); }
+    label(dur ? (d.loop ? fmtT(d.time()) : '-' + fmtT(Math.max(0, dur - d.time()))) : '--:--', x, y - jr * 0.08, H * 0.04, '#fff', 'center', 800);
+    label(d.scr ? 'SCRATCH' : d.jog ? (d.jog.playing ? 'NUDGE' : d.jog.hold ? 'HOLD' : 'SCRUB') : 'TOUCH', x, y + jr * 0.27, H * 0.02, held ? '#ffd23f' : '#8a90a6', 'center', 700);
+  } else if (c.type === 'pad') {
+    const x = c.x * W, y = c.y * H, d = decks[c.deck], w = (c.pw || PW()) * W * 0.92, hh = (c.ph || PH()) * H * 0.92;
+    const flash = now - (c.flash || 0) < 140;
+    const fxMode = c.hc !== undefined && d.padMode === 'fx', isHc = c.hc !== undefined && !fxMode;
+    const held = fxMode && [...grabs.values()].some(gr => gr.c === c && gr.fx != null);
+    const set = isHc && d.cues[c.hc] != null, on = c.slip ? d.slip : c.brake ? !!d.brk : c.lpsize ? false : c.lpBase ? d.lpBeats === c.lpBase * d.loopBank : c.automix ? !!am : c.mode ? d.padMode === 'fx' : c.plain ? false : c.pfl ? d.pfl : c.key ? d.keylock : fxMode ? held : !isHc && d.lpBeats === c.lp;
+    const dis = (c.jump ? !d.bpm : !isHc && !fxMode && !c.key && !c.plain && !c.pfl && !c.mode && !c.slip && !c.brake && !d.bpm), col = fxMode ? FXCOL[c.hc] : isHc ? CUECOL[c.hc] : c.color;
+    g.fillStyle = flash ? '#fff' : set || on ? col : hot ? '#2a2410' : '#151824';
+    g.beginPath(); g.roundRect(x - w, y - hh, w * 2, hh * 2, 8 * DPR); g.fill();
+    g.lineWidth = lw * (c.small ? 0.6 : 0.8); g.strokeStyle = hot ? '#ffd23f' : dis ? '#ffffff22' : col + (set || on ? '' : c.small ? '66' : '99'); g.stroke();
+    const triA = { '▲': -Math.PI / 2, '▼': Math.PI / 2, '◀': Math.PI, '▶': 0 }[c.label];
+    if (triA !== undefined) {        // arrow-only pads: draw the triangle, so it sits dead centre in any font
+      const tr = H * 0.013; g.fillStyle = set || on || flash ? '#07080d' : dis ? '#ffffff44' : '#fff'; g.beginPath();
+      for (let q = 0; q < 3; q++) { const a = triA + q * 2 * Math.PI / 3; g[q ? 'lineTo' : 'moveTo'](x + Math.cos(a) * tr, y + Math.sin(a) * tr); }
+      g.closePath(); g.fill();
+    } else
+    label(c.jump ? (c.jump < 0 ? '◀ ' + shortBeats(d.lp ? d.lpBeats : d.loopSize) : shortBeats(d.lp ? d.lpBeats : d.loopSize) + ' ▶') : c.trange ? 'TEMPO ±' + Math.round(d.range * 100) : c.lpBase ? shortBeats(c.lpBase * d.loopBank) : fxMode ? FXN[c.hc] : c.mode ? (d.padMode === 'fx' ? 'CUES' : 'FX') : c.label, x, y + DPR, H * (c.lpBase && c.lpBase * d.loopBank < 1 ? 0.022 : fxMode ? 0.016 : c.id.endsWith('grid') ? 0.015 : c.jump ? 0.022 : c.key || c.pfl || c.mode || c.slip || c.brake || (c.plain && c.label.length > 1) ? 0.019 : c.small ? 0.024 : 0.028), set || on || flash ? '#07080d' : dis ? '#ffffff44' : '#fff', 'center', 800);
+    for (const gr of grabs.values()) if (gr.c === c && set && !gr.fired) {
+      const f = Math.min(1, (now - gr.t) / 900); if (f < 0.15) continue;
+      g.strokeStyle = '#ff4d4d'; g.lineWidth = lw; g.beginPath(); g.moveTo(x - w, y + hh + 5 * DPR); g.lineTo(x - w + 2 * w * f, y + hh + 5 * DPR); g.stroke();
+    }
+  } else {
+    const x = c.x * W, y = c.y * H, d = decks[c.deck], kind = c.id.slice(1);
+    const lit = kind === 'play' ? d.playing : kind === 'sync' ? d.sync : (!d.playing && Math.abs(d.pos - d.cue) < 0.02 && d.dur() > 0);
+    const flash = now - (c.flash || 0) < 160;
+    g.fillStyle = flash ? '#ffffff' : lit ? c.color : (hot ? '#2a2410' : '#151824'); g.beginPath(); g.arc(x, y, r * 0.95, 0, Math.PI * 2); g.fill();
+    g.lineWidth = lw; g.strokeStyle = accent; g.stroke();
+    if (kind === 'sync' && d.sync && d.playing && other(d).playing && d.phaseMs != null) { const ms = Math.round(d.phaseMs); label((ms >= 0 ? '+' : '') + ms + ' ms', x, y + r * 1.45, H * 0.018, Math.abs(ms) <= 10 ? '#7cff6b' : '#ffd23f', 'center', 700); }
+    label(kind === 'play' && d.playing ? '❚❚' : c.label, x, y + DPR, H * (kind === 'play' ? 0.042 : kind === 'cue' ? 0.03 : 0.024), lit || flash ? '#07080d' : '#fff', 'center', 800);
+  }
+}
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawHands() {
+  for (const h of hands) {
+    if (showSkel || viewMode === 'skel' || calibRun) {
+      const pts = h.lms.map(toCanvas);
+      g.strokeStyle = h.color + '88'; g.lineWidth = 2 * DPR; g.beginPath();
+      for (const [a, b] of BONES) { g.moveTo(...pts[a]); g.lineTo(...pts[b]); } g.stroke();
+      g.fillStyle = h.color; for (const p of pts) { g.beginPath(); g.arc(p[0], p[1], 2.5 * DPR, 0, 7); g.fill(); }
+    }
+    const { x, y, pinched } = h.st, gr = grabs.get(h.key);
+    g.lineWidth = 3 * DPR; g.strokeStyle = pinched ? '#ffd23f' : h.st.since ? '#ffd23f99' : '#fff';
+    g.beginPath(); g.arc(x, y, (pinched ? 11 : 16) * DPR, 0, 7); g.stroke();
+    if (pinched) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x, y, 6 * DPR, 0, 7); g.fill(); }
+    if (gr && gr.over) { const cc = gr.c; g.strokeStyle = '#ffd23f'; g.setLineDash([6 * DPR, 6 * DPR]); g.lineWidth = 2 * DPR; g.beginPath(); g.moveTo(cc.x * W, cc.y * H); g.lineTo(x, y); g.stroke(); g.setLineDash([]); }
+    if (gr && gr.needle) { const dd = decks[gr.c.deck]; label(fmtT(dd.time()) + ' / ' + fmtT(dd.dur()), x, y - 30 * DPR, H * 0.026, '#ffd23f', 'center', 800); }
+    else if (gr && (!gr.button || gr.fx != null)) {
+      const t = gr.button ? FXN[gr.fx] + ' ' + Math.round(gr.depth * 100) + '%' : gr.c.label + ': ' + gr.c.fmt(gr.c.value);
+      setFont(H * 0.026, 700); const tw = g.measureText(t).width + 18 * DPR;
+      const bx = Math.min(W - tw - 6, Math.max(6, x + 22 * DPR)), by = y - 22 * DPR - H * 0.02;
+      g.fillStyle = '#07080dcc'; g.beginPath(); g.roundRect(bx, by, tw, H * 0.045, 8 * DPR); g.fill();
+      label(t, bx + tw / 2, by + H * 0.0225, H * 0.026, '#ffd23f', 'center', 700);
+    }
+  }
+}
+const gC = document.createElement('canvas'), gX = gC.getContext('2d', { willReadFrequently: true });
+function grayFrame() {
+  const f = frameSrc; if (!f.w || video.readyState < 2) return null;
+  const gw = 160, gh = Math.max(40, Math.round(160 * f.h / f.w)); gC.width = gw; gC.height = gh;
+  gX.drawImage(f.el, 0, 0, gw, gh); const d = gX.getImageData(0, 0, gw, gh).data, g = new Float32Array(gw * gh);
+  for (let i = 0; i < gw * gh; i++) g[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+  return { g, gw, gh };
+}
+function bestShift(ref, cur) {                    // global translation between two small grey frames (SAD search, ±12 px of 160)
+  if (ref.gw !== cur.gw || ref.gh !== cur.gh) return null;
+  const { gw, gh } = ref, Rr = 12; let bx = 0, by = 0, bs = Infinity, zero = 1;
+  for (let dy = -Rr; dy <= Rr; dy++) for (let dx = -Rr; dx <= Rr; dx++) {
+    let s = 0, n = 0;
+    for (let y = Rr; y < gh - Rr; y += 2) for (let x = Rr; x < gw - Rr; x += 2) { s += Math.abs(ref.g[y * gw + x] - cur.g[(y + dy) * gw + x + dx]); n++; }
+    s /= n; if (!dx && !dy) zero = s; if (s < bs) { bs = s; bx = dx; by = dy; }
+  }
+  return { dx: bx / gw, dy: by / gh, px: Math.max(Math.abs(bx), Math.abs(by)), edge: Math.abs(bx) === Rr || Math.abs(by) === Rr, gain: zero ? bs / zero : 1 };
+}
+setInterval(() => {
+  if (!area || $('areaEd') && !$('areaEd').hidden) return;
+  const cur = grayFrame(); if (!cur) return;
+  if (!areaRef) { areaRef = cur; return; }
+  const r = bestShift(areaRef, cur); if (!r) { areaRef = cur; return; }
+  const moved = r.px >= 2 && r.gain < 0.8, back = r.px < 1;
+  if (back && (areaOff[0] || areaOff[1])) { areaOff = [0, 0]; updateAreaH(); setStatus('Camera back in place'); return; }
+  if (!moved) { areaCand = null; return; }
+  const key = r.dx.toFixed(3) + ',' + r.dy.toFixed(3);
+  if (areaCand !== key) { areaCand = key; return; }          // same shift twice in a row: real camera movement, not a hand
+  if (areaOff[0] !== r.dx || areaOff[1] !== r.dy) {
+    areaOff = [r.dx, r.dy]; updateAreaH();
+    setStatus(r.edge ? 'The camera moved a lot: the play area followed as far as it can. Re-mark it with "Play area" if the controls feel off.' : 'Camera moved: the play area followed it');
+  }
+}, 700);
+let recalOff = false;
+function hideRecal() { const b = $('recal'); if (b) b.hidden = true; }
+setInterval(() => {
+  if (!area || !area.palm || areaCal || calibRun || !$('setup').hidden) return;
+  const pts = palmLog.filter(([t]) => performance.now() - t < 3000); if (pts.length < 20) return;
+  const r = median(pts.map(([, v]) => v)) / area.palm;
+  if (r > 0.8 && r < 1.25) { hideRecal(); recalOff = false; return; }
+  if ((r > 1.45 || r < 0.69) && !recalOff && $('recal').hidden) {
+    $('recalT').textContent = `Your hands look ${r > 1 ? 'much bigger' : 'much smaller'} than when you marked the play area (${Math.round(r * 100)}%): you or the camera moved ${r > 1 ? 'closer' : 'away'}. Re-mark the play area?`;
+    $('recal').hidden = false;
+  }
+}, 1000);
+let viewMode = 'full', stallT = -1, stallAt = 0, stallWarn = 0, link = '', lastStats = null;
+setInterval(async () => {          // what actually arrives from the phone: fps, resolution, packet loss
+  if (!phoneCall || !phoneCall.peerConnection || srcKey !== 'phone') { link = ''; lastStats = null; return; }
+  try {
+    const rep = await phoneCall.peerConnection.getStats(); let v = null;
+    rep.forEach(s => { if (s.type === 'inbound-rtp' && s.kind === 'video') v = s; });
+    if (!v) return;
+    const prev = lastStats; lastStats = { t: v.timestamp, f: v.framesDecoded || 0, rx: v.packetsReceived || 0, lost: v.packetsLost || 0 };
+    if (!prev) return;
+    const dt = (lastStats.t - prev.t) / 1000, fpsIn = (lastStats.f - prev.f) / dt;
+    const rx = lastStats.rx - prev.rx, lost = Math.max(0, lastStats.lost - prev.lost), loss = rx + lost ? 100 * lost / (rx + lost) : 0;
+    link = `phone link: ${fpsIn.toFixed(0)} fps in · ${loss.toFixed(1)}% loss`;
+    if (fpsIn < 5) link += ' (the phone is sending almost nothing: check the phone page is open and the screen is on)';
+    else if (loss > 5) link += ' (Wi-Fi is dropping packets)';
+  } catch (e) {}
+}, 2000);
+const mk = document.createElement('canvas'), mg = mk.getContext('2d');
+function drawCutout() {
+  if (!video.videoWidth || !hands.length) return;
+  if (mk.width !== W || mk.height !== H) { mk.width = W; mk.height = H; }
+  mg.globalCompositeOperation = 'source-over'; mg.clearRect(0, 0, W, H);
+  mg.filter = `blur(${Math.round(5 * DPR)}px)`; mg.fillStyle = mg.strokeStyle = '#fff'; mg.lineCap = mg.lineJoin = 'round';
+  for (const hd of hands) {
+    const p = hd.lms.map(toCanvas), sc = Math.hypot(p[0][0] - p[9][0], p[0][1] - p[9][1]);
+    mg.beginPath(); [0, 1, 2, 5, 9, 13, 17].forEach((i, j) => j ? mg.lineTo(...p[i]) : mg.moveTo(...p[i])); mg.closePath(); mg.fill();
+    mg.lineWidth = sc * 0.34; mg.beginPath(); for (const [a, b] of BONES) { mg.moveTo(...p[a]); mg.lineTo(...p[b]); } mg.stroke();
+    mg.lineWidth = sc * 0.62; mg.beginPath(); mg.moveTo(...p[0]); mg.lineTo(p[0][0] + (p[0][0] - p[9][0]) * 0.6, p[0][1] + (p[0][1] - p[9][1]) * 0.6); mg.stroke();
+  }
+  mg.filter = 'none'; mg.globalCompositeOperation = 'source-in';
+  drawFrame(mg, frameSrc);
+  g.drawImage(mk, 0, 0);
+}
+function drawCalib() {
+  g.fillStyle = 'rgba(7,8,13,.78)'; g.fillRect(0, 0, W, H);
+  const c = calibRun, waiting = performance.now() < c.wait;
+  const title = c.step === 1 ? 'Step 1 of 2: relaxed hand' : 'Step 2 of 2: pinch';
+  const line = !hands.length ? 'No hand in view. Raise a hand in front of the camera' : waiting ? (c.step === 1 ? 'Starting…' : 'Now pinch thumb and index finger, and hold…') :
+    c.step === 1 ? 'Move your hand as if playing, without pinching' : c.weak ? 'Close thumb and finger all the way' : 'Keep pinching. You can move your hand';
+  label(title, W / 2, H * 0.38, H * 0.05, '#fff', 'center', 800);
+  label(line, W / 2, H * 0.46, H * 0.032, c.step === 1 ? '#21d4fd' : '#ffd23f', 'center', 600);
+  const f = c.step === 1 ? c.rel.length / 90 : c.pin.length / 60, bw = W * 0.3;
+  g.fillStyle = '#ffffff22'; g.fillRect(W / 2 - bw / 2, H * 0.53, bw, H * 0.012);
+  g.fillStyle = c.step === 1 ? '#21d4fd' : '#ffd23f'; g.fillRect(W / 2 - bw / 2, H * 0.53, bw * f, H * 0.012);
+  label('Click "Calibrate pinch" to cancel', W / 2, H * 0.6, H * 0.022, '#8a90a6', 'center', 400);
+}
+// DJM-style segment meters: one per channel beside its EQ column, a stereo MASTER bar under the filters
+const segCol = (db, lit) => !lit ? '#1b1f2b' : db > -3 ? '#ff4d4d' : db > -9 ? '#ffc53d' : '#5dff7a';
+function drawMeters() {
+  if (!ac) return; const now = performance.now(), N = 15, step = 60 / N;
+  for (const [k, x] of [['A', 0.374], ['B', 0.626]]) {
+    const d = decks[k]; if (!d.meter) continue; const c = d.meter.read(now)[0], y1 = 0.2 * H, y2 = 0.6 * H, sh = (y2 - y1) / N, w = 0.007 * W;
+    for (let i = 0; i < N; i++) { const db = -60 + (i + 1) * step, top = y2 - (i + 1) * sh;
+      const lit = c.lvl >= db - step + 0.01 || Math.abs(c.hold - (db - step / 2)) < step / 2;
+      g.fillStyle = segCol(db, lit); g.fillRect(x * W - w / 2, top + 1 * DPR, w, sh - 2 * DPR); }
+  }
+  if (!mMeter) return; const cs = mMeter.read(now), x1 = 0.455 * W, x2 = 0.545 * W, sw = (x2 - x1) / N, bh = 0.009 * H;
+  cs.forEach((c, j) => { const y = 0.588 * H + j * (bh + 2 * DPR);
+    for (let i = 0; i < N; i++) { const db = -60 + (i + 1) * step, lit = c.lvl >= db - step + 0.01 || Math.abs(c.hold - (db - step / 2)) < step / 2;
+      g.fillStyle = segCol(db, lit); g.fillRect(x1 + i * sw + DPR, y, sw - 2 * DPR, bh); } });
+  const red = lim && lim.reduction < -1;
+  label(red ? 'LIMIT' : 'MASTER', 0.5 * W, 0.588 * H + 2 * bh + 0.02 * H, H * 0.015, red ? '#ff4d4d' : '#8a90a6', 'center', 700);
+}
+function drawMixerLabels() {
+  const m = '#8a90a6', s = H * 0.021;
+  // browser display
+  const bx = 0.372 * W, bw = 0.256 * W, by = 0.052 * H, bh = 0.07 * H, v = browseView(), e = v[brIdx];
+  g.fillStyle = '#07080d'; g.beginPath(); g.roundRect(bx, by, bw, bh, 8 * DPR); g.fill();
+  g.strokeStyle = '#2a2f40'; g.lineWidth = DPR; g.stroke();
+  if (e) {
+    label(fit(e.name, bw - 16 * DPR, H * 0.024, 700), bx + bw / 2, by + bh * 0.36, H * 0.024, '#fff', 'center', 700);
+    label(`${brIdx + 1}/${v.length}` + (e.bpm ? ` · ${e.bpm.toFixed(1)} BPM` : '') + (e.dur ? ` · ${fmtT(e.dur)}` : ''), bx + bw / 2, by + bh * 0.74, H * 0.019, m, 'center', 600);
+  } else label('Library is empty: choose a folder below', bx + bw / 2, by + bh / 2, H * 0.02, m, 'center', 600);
+  for (const [t, y] of [['TRIM', 0.222], ['HI', 0.305], ['MID', 0.39], ['LOW', 0.475], ['FILTER', 0.56]]) label(t, 0.5 * W, y * H, s, m, 'center', 700);
+  drawMeters();
+  { const cx = 0.5 * W, cy = 0.678 * H, r = H * 0.011;      // headphones icon between the two CUE pads (instead of a PHONES label)
+    g.strokeStyle = m; g.lineWidth = 2 * DPR; g.beginPath(); g.arc(cx, cy, r, Math.PI, 0); g.stroke(); g.fillStyle = m;
+    g.beginPath(); g.roundRect(cx - r - 2 * DPR, cy - DPR, 4.5 * DPR, r * 0.95, 1.5 * DPR); g.roundRect(cx + r - 2.5 * DPR, cy - DPR, 4.5 * DPR, r * 0.95, 1.5 * DPR); g.fill(); }
+  if (am) { const f = am.started ? Math.min(1, (ac.currentTime - am.t0) / am.dur) : 0; g.fillStyle = '#7cff6b'; g.fillRect(0.468 * W, 0.822 * H, 0.064 * W * f, 3 * DPR); label(am.started ? `${am.from.name} → ${am.to.name}` : 'next bar…', 0.5 * W, 0.845 * H, s * 0.8, '#7cff6b', 'center', 700); }
+  for (const [x, k] of [[0.05, 'A'], [0.95, 'B']]) { const d = decks[k]; label(d.shadow ? 'SLIPPING' : 'BEAT JUMP', x * W, 0.51 * H, s * 0.72, d.shadow ? '#ffd23f' : m, 'center', 700); }
+  for (const [x, k] of [[0.157, 'A'], [0.843, 'B']]) { label('LOOP', x * W, 0.205 * H, s * 0.9, m, 'center', 700);
+    const lb = decks[k].loopBank; label(shortBeats(lb) + ' – ' + shortBeats(8 * lb) + ' beats', x * W, 0.318 * H, s, '#c6cad8', 'center', 700);
+ label(decks[k].padMode === 'fx' ? 'PAD FX · hold, move up/down for amount' : 'HOT CUE', (k === 'A' ? 0.2 : 0.8) * W, 0.837 * H, s * 0.9, m, 'center', 700); }
+}
+const wf = document.getElementById('wf'), wg = themed(wf.getContext('2d'));
+function drawStrip() {
+  const Wd = Math.round(wf.clientWidth * DPR), Hd = Math.round(wf.clientHeight * DPR);
+  if (wf.width !== Wd || wf.height !== Hd) { wf.width = Wd; wf.height = Hd; }
+  wg.clearRect(0, 0, Wd, Hd);
+  const SPAN = 6, rowH = Hd / 2, step = Math.max(1, Math.round(2 * DPR));
+  [decks.A, decks.B].forEach((d, r) => {
+    const span = SPAN * d.rate;   // real-time scale: synced decks scroll at the same speed and their beat lines line up
+    const y0 = r * rowH, mid = y0 + rowH / 2, t = d.time(), w = d.wave;
+    if (d.lp) { const a = Wd / 2 + (d.lp[0] - t) / span * Wd, b = Wd / 2 + (d.lp[1] - t) / span * Wd; wg.fillStyle = '#7cff6b22'; wg.fillRect(a, y0, b - a, rowH); }
+    if (w) for (let x = 0; x < Wd; x += step) {
+      const i = Math.floor((t + (x - Wd / 2) / Wd * span) * w.fps); if (i < 0 || i >= w.n) continue;
+      const amp = rowH * 0.46;
+      wg.fillStyle = '#2b6cff'; wg.fillRect(x, mid - w.lo[i] * amp, step, w.lo[i] * amp * 2);
+      wg.fillStyle = '#ff9f1c'; wg.fillRect(x, mid - w.mi[i] * amp * 0.75, step, w.mi[i] * amp * 1.5);
+      wg.fillStyle = '#ffffff'; wg.fillRect(x, mid - w.hi[i] * amp * 0.5, step, w.hi[i] * amp);
+    }
+    if (d.bpm && d.buffer) {
+      const p = 60 / d.bpm, k0 = Math.ceil((t - span / 2 - d.b0) / p), k1 = Math.floor((t + span / 2 - d.b0) / p);
+      for (let k = k0; k <= k1; k++) {
+        const x = Wd / 2 + (d.b0 + k * p - t) / span * Wd, bar = ((k % 4) + 4) % 4 === 0;
+        wg.fillStyle = bar ? '#ff4d4d' : '#ffffff33'; wg.fillRect(x, y0, bar ? 2 * DPR : DPR, bar ? rowH : rowH * 0.18);
+      }
+    }
+    const mark = (c, col) => { const x = Wd / 2 + (c - t) / span * Wd; wg.fillStyle = col; wg.beginPath(); wg.moveTo(x - 6 * DPR, y0); wg.lineTo(x + 6 * DPR, y0); wg.lineTo(x, y0 + 8 * DPR); wg.fill(); };
+    if (d.buffer) { mark(d.cue, '#ffffff'); d.cues.forEach((c, i) => c != null && mark(c, CUECOL[i])); }
+    wg.fillStyle = d.color; wg.font = `800 ${Math.round(rowH * 0.28)}px Heebo, sans-serif`; wg.textBaseline = 'top'; wg.textAlign = 'left'; wg.direction = 'ltr';
+    wg.fillText(d.name, 8 * DPR, y0 + 6 * DPR);
+    if (!w && d.buffer) { wg.fillStyle = '#8a90a6'; wg.font = `600 ${Math.round(rowH * 0.2)}px Heebo, sans-serif`; wg.fillText('building waveform…', 30 * DPR, y0 + 8 * DPR); }
+  });
+  wg.fillStyle = '#ffffff18'; wg.fillRect(0, rowH - DPR / 2, Wd, DPR);
+  wg.fillStyle = '#fff'; wg.fillRect(Wd / 2 - DPR, 0, 2 * DPR, Hd);
+}
+function frame() {
+  requestAnimationFrame(frame);
+  if (!W) resize();
+  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVT) {
+    lastVT = video.currentTime;
+    const t0 = performance.now();
+    processHands(landmarker.detectForVideo(grabFrame().el, t0)); lastFrameAt = t0;
+    infer = infer * 0.9 + (performance.now() - t0) * 0.1; frames++;
+  }
+  if ((hands.length || handState.size) && performance.now() - lastFrameAt > 400) processHands({ landmarks: [], handedness: [] });   // camera stopped sending frames: don't leave a frozen hand on screen
+  if (ac) { updateSync(); automixTick(); blendTick(); autoDJTick(); decks.A.declick(); decks.B.declick(); }
+  if (srcKey === 'phone' && video.srcObject) {
+    const tn = performance.now();
+    if (video.currentTime !== stallT) { stallT = video.currentTime; stallAt = tn; }
+    else if (tn - stallAt > 2000 && tn - stallWarn > 4000) { stallWarn = tn; video.play().catch(() => {}); setStatus('Phone video stalled' + (link ? ' · ' + link : '') + '. If frames are arriving it was the browser and it is resuming now; if not, the Wi-Fi link or the phone page is the cause.'); camNote('Phone video stalled, waiting for it to recover…', 'wait'); }
+  }
+  for (const gr of grabs.values()) if (gr.button && gr.c.repeat && performance.now() - gr.t > 420 && performance.now() - (gr.rep || 0) > 110) { gr.rep = performance.now(); gr.c.press(); gr.c.flash = gr.rep; }
+  for (const gr of grabs.values()) if (gr.button && gr.c.hold && !gr.fired && decks[gr.c.deck].padMode !== 'fx' && decks[gr.c.deck].cues[gr.c.hc] != null && performance.now() - gr.t > 900) { gr.fired = true; gr.c.hold(); gr.c.flash = performance.now(); }
+  const now = performance.now();
+  if (now - lastT > 1000) { fps = frames * 1000 / (now - lastT); frames = 0; lastT = now; if (landmarker && now > statusHold) {
+    const vw = video.videoWidth, vh = video.videoHeight, low = srcKey === 'phone' && vw && Math.max(vw, vh) < 900;
+    statusEl.textContent = `Hands: ${hands.length} · ${fps.toFixed(0)} fps · ${infer.toFixed(0)} ms · ${vw}×${vh}` + (link ? ' · ' + link : '') +
+      (low && !link ? ' · weak Wi-Fi: low phone resolution' : '');
+    statusEl.title = `Hand tracking: ${fps.toFixed(0)} frames per second, ${infer.toFixed(1)} ms per frame, ${hands.length} hand(s) in view, video ${vw}×${vh}`;
+  } }
+  g.clearRect(0, 0, W, H);
+  if (video.readyState >= 2 && !landmarker) grabFrame();
+  if (viewMode === 'full' && video.readyState >= 2) { drawFrame(g, frameSrc); g.fillStyle = 'rgba(7,8,13,.55)'; g.fillRect(0, 0, W, H); }
+  if (viewMode === 'hands') drawCutout();
+  panel(0.015, 0.352, decks.A.color); panel(0.648, 0.985, decks.B.color); panel(0.362, 0.638, '#8a90a6');
+  deckHeader('A', 0.015, 0.352); deckHeader('B', 0.648, 0.985);
+  drawMixerLabels();
+  const hot = calibRun || areaCal ? new Set() : hoverSet();
+  for (const c of controls) drawControl(c, hot.has(c));
+  drawLanes(); drawResetChips();
+  if (calibRun) drawCalib();
+  if (areaCal) drawAreaCal();
+  if (!$('areaEd').hidden) drawAreaEditor();
+  if (!$('setup').hidden && video.readyState >= 2) {
+    const pc = $('sPrev'); pc.hidden = false;
+    const pw = Math.round(pc.clientWidth * DPR), ph = Math.round(pc.clientHeight * DPR);
+    if (pc.width !== pw || pc.height !== ph) { pc.width = pw; pc.height = ph; }
+    const f = landmarker ? frameSrc : grabFrame(), px = pc.getContext('2d'), s = Math.min(pw / f.w, ph / f.h), dw = f.w * s, dh = f.h * s;
+    px.clearRect(0, 0, pw, ph); px.save(); if (mirror) { px.translate(pw, 0); px.scale(-1, 1); } px.drawImage(f.el, (pw - dw) / 2, (ph - dh) / 2, dw, dh); px.restore();
+  }
+  drawStrip();
+  drawHands();
+}
+requestAnimationFrame(frame);
+
+/* ---------- video sources ---------- */
+function camNote(text, kind) { const el = $('sCam'); if (!el) return; el.textContent = text; el.className = 'sstat' + (kind ? ' ' + kind : ''); }
+function setMirror(m, remember) {
+  mirror = m; $('mirror').classList.toggle('on', m);
+  if (remember && srcKey) { try { const s = JSON.parse(localStorage.getItem('djcam-mirror') || '{}'); s[srcKey] = m; localStorage.setItem('djcam-mirror', JSON.stringify(s)); } catch (e) {} }
+}
+function mirrorFor(key, def) { try { const s = JSON.parse(localStorage.getItem('djcam-mirror') || '{}'); if (key in s) return s[key]; } catch (e) {} return def; }
+video.addEventListener('pause', () => { if (video.srcObject) video.play().catch(() => {}); });   // Chrome pauses muted "autoplay" video it thinks is invisible
+async function useStream(stream, isDesk) {
+  const old = video.srcObject;
+  if (old === stream) return;            // PeerJS can report the same incoming stream twice; never stop the live one
+  if (old) old.getTracks().forEach(t => t.stop());
+  video.srcObject = stream; await video.play(); lastVT = -1;
+  setMirror(!isDesk); $('desk').classList.toggle('on', isDesk);
+}
+async function openCamera(deviceId) {
+  const v = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } };
+  if (deviceId) v.deviceId = { exact: deviceId };
+  await useStream(await navigator.mediaDevices.getUserMedia({ video: v, audio: false }), false);
+  await listCams(true);
+  const track = video.srcObject.getVideoTracks()[0], lab = track?.label || '';
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('djcam-rot') || '{}'); } catch (e) {}
+  srcKey = lab; closePhone(); loadArea();
+  camNote('✓ Camera: ' + (lab || 'connected')); setTimeout(setupReady);
+  setMirror(mirrorFor(lab, !/iphone|camo/i.test(lab)));   // laptop camera: mirror; phone cameras: no mirror (remembered per camera once changed)
+  setRot(lab in saved ? saved[lab] : /iphone/i.test(lab) ? 90 : 0, false);
+  const caps = track?.getCapabilities ? track.getCapabilities() : {};
+  if (caps.zoom && caps.zoom.min < (track.getSettings().zoom ?? caps.zoom.min + 1)) {
+    try { await track.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] }); setStatus('Camera set to its widest zoom'); } catch (e) {}
+  }
+}
+async function listCams(announce) {
+  const cur = video.srcObject?.getVideoTracks()[0]?.getSettings().deviceId;
+  const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+  $('cam').innerHTML = cams.map((c, i) => `<option value="${esc(c.deviceId)}"${c.deviceId === cur ? ' selected' : ''}>${esc(c.label || 'Camera ' + (i + 1))}</option>`).join('');
+  if (announce !== true) setStatus(`Camera list updated: ${cams.length} cameras`);
+}
+navigator.mediaDevices?.addEventListener?.('devicechange', () => listCams());
+$('camref').addEventListener('click', () => listCams().catch(() => {}));
+$('cam').addEventListener('change', e => openCamera(e.target.value).catch(err => setStatus('Could not open that camera (' + err.name + ')')));
+$('desk').addEventListener('click', async () => {
+  try { await useStream(await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false }), true); camNote('✓ Desk View window'); closePhone(); srcKey = 'desk'; loadArea(); setMirror(mirrorFor('desk', false)); setStatus('Video source: shared window (Desk View)'); }
+  catch (e) { setStatus('Sharing was cancelled or blocked (' + e.name + '). On a Mac, allow Screen Recording for Chrome in Privacy settings.'); }
+});
+$('mirror').addEventListener('click', () => setMirror(!mirror, true));
+function setRot(r, remember) {
+  rot = r; $('rot').textContent = 'Rotate: ' + r + '°'; lastVT = -1; for (const st of handState.values()) st.hist.length = 0;
+  if (remember) {
+    const lab = srcKey;
+    try { const m = JSON.parse(localStorage.getItem('djcam-rot') || '{}'); m[lab] = r; localStorage.setItem('djcam-rot', JSON.stringify(m)); } catch (e) {}
+  }
+}
+/* play-area editor: corners are dragged on the picture as you see it (mirror applied) and stored in camera coordinates */
+let aeH = null, aeDrag = -1, aeRect = null;
+const AE_LBL = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
+function aeToDisp([x, y]) { return [mirror ? 1 - x : x, y]; }
+function openAreaEditor() {
+  if (!video.srcObject) { setStatus('Connect a camera first'); return; }
+  const q = area ? areaQuad() : [[0.08, 0.1], [0.92, 0.1], [0.92, 0.9], [0.08, 0.9]].map(([x, y]) => [mirror ? 1 - x : x, y]);
+  aeH = q.map(aeToDisp);   // display-normalised; index = role TL, TR, BR, BL as the user sees it
+  $('areaEd').hidden = false;
+}
+function drawAreaEditor() {
+  const c = $('aeC'), cw = Math.round(c.clientWidth * DPR), ch = Math.round(c.clientHeight * DPR);
+  if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+  const x = c.getContext('2d'), f = frameSrc.w ? frameSrc : grabFrame(); if (!f.w) return;
+  if (!landmarker) grabFrame();
+  const s = Math.min(cw / f.w, ch / f.h), iw = f.w * s, ih = f.h * s, ix = (cw - iw) / 2, iy = (ch - ih) / 2; aeRect = { ix, iy, iw, ih };
+  x.clearRect(0, 0, cw, ch); x.save(); if (mirror) { x.translate(cw, 0); x.scale(-1, 1); } x.drawImage(f.el, mirror ? cw - ix - iw : ix, iy, iw, ih); x.restore();
+  const P = aeH.map(([u, v]) => [ix + u * iw, iy + v * ih]);
+  x.fillStyle = 'rgba(33,212,253,.12)'; x.strokeStyle = '#21d4fd'; x.lineWidth = 3 * DPR;
+  x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); x.stroke();
+  P.forEach(([a, b], i) => {
+    x.fillStyle = i === aeDrag ? '#ffd23f' : '#fff'; x.beginPath(); x.arc(a, b, 14 * DPR, 0, 7); x.fill();
+    x.fillStyle = '#07080d'; x.font = `700 ${12 * DPR}px Heebo, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(i + 1), a, b);
+    x.fillStyle = '#fff'; x.textBaseline = i < 2 ? 'bottom' : 'top'; x.fillText(AE_LBL[i], a, b + (i < 2 ? -20 : 20) * DPR);
+  });
+}
+const aePos = e => { const r = $('aeC').getBoundingClientRect(); return [(e.clientX - r.left) * DPR, (e.clientY - r.top) * DPR]; };
+$('aeC').addEventListener('pointerdown', e => {
+  if (!aeRect) return; const [px, py] = aePos(e); let best = -1, bd = 60 * DPR;
+  aeH.forEach(([u, v], i) => { const dd = Math.hypot(aeRect.ix + u * aeRect.iw - px, aeRect.iy + v * aeRect.ih - py); if (dd < bd) { bd = dd; best = i; } });
+  aeDrag = best; if (best >= 0) $('aeC').setPointerCapture(e.pointerId);
+});
+$('aeC').addEventListener('pointermove', e => {
+  if (aeDrag < 0 || !aeRect) return; const [px, py] = aePos(e);
+  aeH[aeDrag] = [Math.max(0, Math.min(1, (px - aeRect.ix) / aeRect.iw)), Math.max(0, Math.min(1, (py - aeRect.iy) / aeRect.ih))];
+});
+$('aeC').addEventListener('pointerup', () => { aeDrag = -1; });
+$('aeSave').addEventListener('click', () => {
+  area = { q: aeH.map(aeToDisp), palm: recentPalm(4000) || undefined }; areaOff = [0, 0]; areaCand = null; updateAreaH(); saveArea();
+  areaRef = grayFrame(); $('areaEd').hidden = true; $('areaBtn').classList.add('on');
+  setStatus('Play area saved: the controller now covers the area you marked'); camNote('✓ Play area set · the controller covers the marked area');
+});
+$('aeFull').addEventListener('click', () => { $('areaEd').hidden = true; useWholePicture(); });
+$('aeCancel').addEventListener('click', () => { $('areaEd').hidden = true; });
+$('areaBtn').addEventListener('click', startAreaCal);
+$('areaFine').addEventListener('click', openAreaEditor);
+$('areaAuto').addEventListener('click', useWholePicture);
+$('sAuto').addEventListener('click', useWholePicture);
+$('recalGo').addEventListener('click', () => { hideRecal(); startAreaCal(); });
+$('recalNo').addEventListener('click', () => { hideRecal(); recalOff = true; });
+$('sBack').addEventListener('click', () => showStep(sStep - 1));
+$('sNext').addEventListener('click', () => showStep(sStep + 1));
+$('sSkip').addEventListener('click', () => $('go').click());
+document.querySelectorAll('#steps button').forEach(b => b.addEventListener('click', () => showStep(+b.dataset.s)));
+document.addEventListener('keydown', e => { if ($('setup').hidden || /INPUT|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') showStep(sStep + 1); if (e.key === 'ArrowLeft') showStep(sStep - 1); });
+$('sCalBtn').addEventListener('click', () => fromSetup(() => $('calib').click()));
+$('sAreaBtn').addEventListener('click', () => fromSetup(startAreaCal));
+$('sArea').addEventListener('click', () => { openAreaEditor(); });
+$('rot').addEventListener('click', () => setRot((rot + 90) % 360, true));
+
+/* ---------- phone as camera (WebRTC via PeerJS; video goes directly over the local network) ---------- */
+let peer = null, phoneCall = null;
+const loadScript = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+function myId() {
+  let id = ''; try { id = localStorage.getItem('djcam-peer') || ''; } catch (e) {}
+  if (!id) { id = 'djcam-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14); try { localStorage.setItem('djcam-peer', id); } catch (e) {} }
+  return id;
+}
+function closePhone() { if (phoneCall) { const c = phoneCall; phoneCall = null; try { c.close(); } catch (e) {} } }
+async function startPeer() {
+  if (peer && !peer.destroyed) return peer;
+  if (!window.Peer) await loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js');
+  peer = new Peer(myId());
+  peer.on('call', call => {
+    call.answer();
+    call.on('stream', async s => {
+      if (phoneCall && phoneCall !== call) closePhone();
+      phoneCall = call; srcKey = 'phone'; loadArea();
+      await useStream(s, false); setMirror(mirrorFor('phone', false));
+      let saved = {}; try { saved = JSON.parse(localStorage.getItem('djcam-rot') || '{}'); } catch (e) {}
+      setRot('phone' in saved ? saved.phone : 180, false);   // phone via QR starts upside-down-corrected
+      try { localStorage.setItem('djcam-paired', '1'); } catch (e) {}
+      $('pair').hidden = true;
+      camNote('✓ Phone connected · ' + (call.metadata?.lens || 'streaming') + ' · see the preview below'); setTimeout(setupReady);
+      setStatus('Phone connected as camera · ' + (call.metadata?.lens || ''));
+    });
+    call.on('close', () => { if (phoneCall === call) { camNote('Phone disconnected. Reopen the page on the phone, or allow this Mac\'s camera.', 'wait'); phoneCall = null; setStatus('Phone disconnected. Reopen the page on the phone, or pick another camera.'); } });
+  });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { setStatus('The controller is already open in another tab. Close it so the phone connects here.'); return; }
+    if (e.type !== 'peer-unavailable') setStatus('Phone connection error: ' + e.type);
+  });
+  return peer;
+}
+function phoneUrl() {
+  let base = ''; try { base = localStorage.getItem('djcam-phone-url') || ''; } catch (e) {}
+  if (!base) base = location.protocol.startsWith('http') ? new URL('phone.html', location.href).href.split('#')[0] : 'https://eliorch.github.io/dj/phone.html';
+  return base;
+}
+function drawQR() {
+  const url = $('purl').value.trim() + '#' + myId();
+  try {
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    $('qr').innerHTML = q.createImgTag(6, 2, 'QR code to connect the phone');
+  } catch (e) { $('qr').textContent = 'Could not create the QR code'; }
+  $('pnote').textContent = location.protocol === 'file:' ? 'This page is open as a local file, so the QR points to the address below. phone.html must be uploaded there.' : '';
+}
+$('phone').addEventListener('click', async () => {
+  $('pair').hidden = false; $('purl').value = phoneUrl(); $('qr').textContent = 'Loading…';
+  try {
+    if (!window.qrcode) await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');
+    drawQR(); await startPeer();
+  } catch (e) { $('qr').textContent = 'Needs an internet connection'; }
+});
+$('purl').addEventListener('change', () => { try { localStorage.setItem('djcam-phone-url', $('purl').value.trim()); } catch (e) {} drawQR(); });
+$('pcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('purl').value.trim() + '#' + myId()); $('pcopy').textContent = 'Copied ✓'; } catch (e) {} });
+$('pclose').addEventListener('click', () => { $('pair').hidden = true; if (!phoneCall && !video.srcObject) camNote('No camera connected yet', 'off'); });
+$('pair').addEventListener('click', e => { if (e.target.id === 'pair') $('pair').hidden = true; });
+if (calib.custom) $('calib').textContent = 'Calibrate pinch ✓';
+$('calib').addEventListener('click', () => {
+  if (calibRun) { calibRun = null; $('calib').classList.remove('on'); setStatus('Calibration cancelled'); returnToSetup(); return; }
+  if (!landmarker) { setStatus('Start the camera and hand tracking first'); return; }
+  for (const k of [...grabs.keys()]) if (!k.startsWith('m')) grabs.delete(k);
+  for (const st of handState.values()) { st.pinched = false; st.since = 0; }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  calibRun = { step: 1, rel: [], pin: [], wait: performance.now() + 600 }; $('calib').classList.add('on');
+});
+const VIEWS = [['full', 'full video'], ['hands', 'hands only'], ['skel', 'skeleton only']];
+$('view').addEventListener('click', e => {
+  const i = (VIEWS.findIndex(v => v[0] === viewMode) + 1) % VIEWS.length; viewMode = VIEWS[i][0];
+  e.target.textContent = 'View: ' + VIEWS[i][1];
+});
+
+/* ---------- start ---------- */
+async function initAudio() {
+  if (ac) return;
+  ac = new AudioContext({ latencyHint: 'interactive' });
+  master = ac.createDynamicsCompressor(); master.threshold.value = -6; master.ratio.value = 3;
+  mVol = ac.createGain(); mVol.gain.value = masterLvl * masterLvl;
+  lim = ac.createDynamicsCompressor(); lim.threshold.value = -1; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
+  spk = ac.createDelay(1); master.connect(mVol); mVol.connect(lim); lim.connect(spk); spk.connect(ac.destination); mMeter = new Meter([lim], true);
+  decks.A.wire(); decks.B.wire(); applyAll(); initHP();
+  for (const url of ['data:application/javascript;charset=utf-8,' + encodeURIComponent(PS_SRC), URL.createObjectURL(new Blob([PS_SRC], { type: 'application/javascript' }))]) {
+    try { await ac.audioWorklet.addModule(url); psReady = true; break; } catch (e) { console.warn('pitch-shift worklet: ' + e.message); }
+  }
+  if (psReady) for (const d of [decks.A, decks.B]) d.initScratch();
+}
+let modelP = null;
+function loadModel() {                         // starts as soon as the page opens; Start only needs it for hand control
+  if (modelP) return modelP;
+  modelP = (async () => {
+    const { FilesetResolver, HandLandmarker } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const fs = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.65, minHandPresenceConfidence: 0.6, minTrackingConfidence: 0.6 });   // stricter: fewer 'ghost' hands on patterns in the room
+    try { landmarker = await HandLandmarker.createFromOptions(fs, opts('GPU')); }
+    catch (e) { landmarker = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
+    setupReady();
+  })();
+  modelP.catch(e => { console.error(e); modelP = null; const s = $('sHT'); if (s) { s.textContent = 'Hand tracking could not load (needs internet). The mouse still works.'; s.className = 'sstat wait'; } });
+  return modelP;
+}
+function setupReady() {
+  const ok = !!landmarker, cam = !!video.srcObject;
+  $('sHT').textContent = ok ? (cam ? '✓ Hand tracking ready: you can calibrate here before starting' : '✓ Hand tracking ready · allow a camera to calibrate') : 'Hand tracking: loading…';
+  $('sHT').className = 'sstat' + (ok ? '' : ' off');
+  $('sCalBtn').disabled = $('sAreaBtn').disabled = !(ok && cam);
+}
+// run a calibration from the setup screen: step out to the controller, come back when it is done
+let backToSetup = false;
+function fromSetup(run) {
+  if (!landmarker || !video.srcObject) return;
+  backToSetup = true; $('setup').hidden = true; window.scrollTo(0, 0); setTimeout(run, 250);
+}
+function returnToSetup() { if (backToSetup) { backToSetup = false; setTimeout(() => { $('setup').hidden = false; setupReady(); showStep(2); }, 1400); } }
+try { history.scrollRestoration = 'manual'; } catch (e) {}
+window.scrollTo(0, 0);
+const homes = [];
+function mountIn(el, slot) { const ph = document.createComment('home'); el.before(ph); homes.push([el, ph]); slot.appendChild(el); }
+function sendHome() { while (homes.length) { const [el, ph] = homes.pop(); ph.replaceWith(el); } }
+let sStep = 0;
+function showStep(i) {
+  const cards = [...document.querySelectorAll('.sgrid .scard')];
+  sStep = Math.max(0, Math.min(cards.length - 1, i));
+  cards.forEach((c, k) => c.classList.toggle('on', k === sStep));
+  document.querySelectorAll('#steps li').forEach((li, k) => { li.className = k === sStep ? 'cur' : k < sStep ? 'done' : ''; li.querySelector('button').setAttribute('aria-current', k === sStep ? 'step' : 'false'); });
+  const last = sStep === cards.length - 1;
+  // keep every element in place: hide by visibility, never remove from the layout
+  $('sBack').style.visibility = sStep === 0 ? 'hidden' : ''; $('sSkip').style.visibility = last ? 'hidden' : '';
+  $('sNext').style.visibility = last ? 'hidden' : ''; $('go').style.visibility = last ? '' : 'hidden';
+  $('setup').scrollTop = 0;
+}
+function openSetup() {
+  showStep(0);
+  $('setup').hidden = false;
+  mountIn($('audioCtl'), $('sAudioSlot'));
+  if (video.srcObject) { mountIn($('cam'), $('sCamSlot')); mountIn($('camref'), $('sCamSlot')); }
+  updateSetupMusic();
+}
+function updateSetupSummary() {
+  const el = $('sSum'); if (!el) return;
+  const music = lib.length ? `${lib.length} tracks` : 'demo loops';
+  const cam = phoneCall ? 'phone camera' : video.srcObject ? ($('cam').selectedOptions[0]?.textContent || 'camera') : 'camera on start';
+  const hpSel = $('outHp').selectedOptions[0]?.textContent || 'Off';
+  el.textContent = `${music} · ${cam} · headphones: ${hpSel}`;
+}
+setInterval(() => { if (!$('setup').hidden) updateSetupSummary(); }, 500);
+function updateSetupMusic() {
+  const n = lib.length;
+  $('sMusic').textContent = n ? `${n} track${n > 1 ? 's' : ''} in the library` + (started ? '' : ' · the first two load onto the decks') : 'No tracks yet · demo loops will be loaded';
+}
+let started = false;
+$('sdir').addEventListener('change', e => { addFiles(e.target.files); updateSetupMusic(); });
+$('sfiles').addEventListener('change', e => { addFiles(e.target.files); updateSetupMusic(); });
+$('sCamAllow').addEventListener('click', async () => {
+  try { await openCamera(); if (!$('sCamSlot').contains($('cam'))) { mountIn($('cam'), $('sCamSlot')); mountIn($('camref'), $('sCamSlot')); } $('sCamAllow').hidden = true; }
+  catch (e) { setStatus('No camera access (' + e.name + ')'); }
+});
+$('sQR').addEventListener('click', () => { if (!phoneCall) camNote('Waiting for the phone… scan the QR code and tap Start on the phone', 'wait'); $('phone').click(); });
+$('setupBtn').addEventListener('click', openSetup);
+setTimeout(() => { openSetup(); listOutputs().catch(() => {}); loadModel().catch(() => {}); });   // after the whole script (library etc.) is initialised
+$('go').addEventListener('click', async () => {
+  sendHome(); $('setup').hidden = true; window.scrollTo(0, 0);
+  if (started) return;
+  started = true; $('go').textContent = 'Done';
+  await initAudio(); await ac.resume();
+  setStatus('Loading decks…');
+  if (lib.length) {
+    await loadEntry(lastView[0] || lib[0], 'A');
+    if (lib.length > 1) await loadEntry(lastView[1] || lib[1], 'B'); else await loadDemo('B');
+  } else await Promise.all([loadDemo('A'), loadDemo('B')]);
+  setStatus('Requesting camera access…');
+  try { if (localStorage.getItem('djcam-paired')) startPeer().catch(() => {}); } catch (e) {}
+  try { if (!video.srcObject) await openCamera(); }
+  catch (e) { setStatus('No camera access (' + e.name + '). You can still use the mouse.'); return; }
+  setStatus('Loading the hand-tracking model…');
+  try { await loadModel(); setStatus('Ready. Raise a hand in front of the camera'); }
+  catch (e) { setStatus('Could not load the hand model (needs internet). You can still use the mouse.'); }
+});
+
+/* ---------- library ---------- */
+const AUDIO = /\.(mp3|wav|m4a|aac|flac|ogg|aif|aiff|opus)$/i;
+let lib = [], sortBy = 'name', sortDir = 1, query = '', queue = Promise.resolve();
+const cache = new Map();
+async function decode(file) {
+  if (cache.has(file)) return cache.get(file);
+  const buf = await (ac || decoder).decodeAudioData(await file.arrayBuffer());
+  cache.set(file, buf); if (cache.size > 3) cache.delete(cache.keys().next().value);
+  return buf;
+}
+function addFiles(list) {
+  const files = [...list].filter(f => AUDIO.test(f.name)).slice(0, 800);
+  const known = new Set(lib.map(e => e.path));
+  for (const f of files) {
+    const path = f.webkitRelativePath || f.name;
+    if (known.has(path)) continue;
+    const e = { file: f, path, name: f.name.replace(/\.[^.]+$/, ''), bpm: null, b0: 0, dur: null, state: 'queued' };
+    lib.push(e); queue = queue.then(() => analyzeEntry(e));
+  }
+  if (typeof updateSetupMusic === 'function') try { updateSetupMusic(); } catch (e) {}
+  $('libnote').textContent = `${lib.length} tracks in the library. BPM is analysed in the background, one track at a time. If it comes out half or double, click the number.`;
+  render();
+}
+async function analyzeEntry(e) {
+  if (e.bpm || e.state === 'error') return;
+  e.state = 'analysing…'; render();
+  try { const buf = await decode(e.file); e.dur = buf.duration; Object.assign(e, await analyze(buf)); e.state = ''; }
+  catch (err) { e.state = 'error'; }
+  render(); await new Promise(r => setTimeout(r, 30));
+}
+function render() {
+  const q = query.trim().toLowerCase();
+  const rows = lib.filter(e => !q || e.path.toLowerCase().includes(q)).sort((a, b) => {
+    const x = a[sortBy], y = b[sortBy];
+    if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === 'string' ? x.localeCompare(y, 'he') : x - y) * sortDir;
+  });
+  const selE = lastView[brIdx]; lastView = rows; brIdx = Math.max(0, selE ? rows.indexOf(selE) : 0);
+  if (!lib.length) { $('rows').innerHTML = '<tr><td colspan="4" class="empty">No folder chosen yet</td></tr>'; return; }
+  $('rows').innerHTML = rows.map((e, j) => {
+    const i = lib.indexOf(e), cur = decks.A.title === e.name || decks.B.title === e.name;
+    return `<tr data-k="${i}" class="${cur ? 'cur' : ''}${j === brIdx ? ' sel' : ''}"><td class="t">${esc(e.name)}</td><td class="n">${e.bpm ? `<button class="bpm" data-x="${i}" title="Click: halve or double">${e.bpm.toFixed(1)}</button>` : esc(e.state)}</td><td class="n">${e.dur ? fmtT(e.dur) : ''}</td><td class="act"><button class="a" data-i="${i}" data-d="A">Deck A</button><button class="b" data-i="${i}" data-d="B">Deck B</button></td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="empty">No results</td></tr>';
+}
+let brIdx = 0, lastView = [];
+function browseView() { return lastView; }
+function browse(dir) {
+  if (!lastView.length) return;
+  brIdx = Math.max(0, Math.min(lastView.length - 1, brIdx + dir));
+  const row = document.querySelector(`#rows tr[data-k="${lib.indexOf(lastView[brIdx])}"]`);
+  document.querySelectorAll('#rows tr.sel').forEach(r => r.classList.remove('sel'));
+  if (row) { row.classList.add('sel'); const box = row.closest('.tbl'); box.scrollTop = row.offsetTop - box.clientHeight / 2 + row.offsetHeight / 2; }
+}
+function loadBrowsed(k) {
+  const e = lastView[brIdx]; if (!e) { setStatus('The library is empty. Choose a folder in the Library section.'); return; }
+  if (decks[k].playing) { setStatus(`Deck ${k} is playing. Stop it first to load a new track.`); return; }
+  loadEntry(e, k);
+}
+async function loadEntry(e, k) {
+  const d = decks[k];
+  await initAudio();
+  setStatus('Loading ' + e.name + '…');
+  try {
+    const buf = await decode(e.file); e.dur = buf.duration;
+    d.load(buf, e.name, false, e.bpm, e.b0);
+    if (!e.bpm) { d.analyzing = true; Object.assign(e, await analyze(buf)); d.analyzing = false; if (d.buffer === buf) { d.bpm = e.bpm; d.b0 = e.b0; } e.state = ''; }
+    setStatus(`Loaded on deck ${d.name}: ${e.name} · ${e.bpm.toFixed(1)} BPM`); render();
+  } catch (err) { d.analyzing = false; setStatus('Could not decode that file.'); }
+}
+$('rows').addEventListener('click', async ev => {
+  const x = ev.target.closest('button[data-x]');
+  if (x) {
+    const e = lib[+x.dataset.x]; e.bpm = e.bpm < 120 ? e.bpm * 2 : e.bpm / 2; e.b0 = e.b0 % (60 / e.bpm);
+    for (const d of [decks.A, decks.B]) if (d.title === e.name && d.buffer) { d.bpm = e.bpm; d.b0 = e.b0; }
+    render(); return;
+  }
+  const b = ev.target.closest('button[data-i]'); if (!b) return;
+  loadEntry(lib[+b.dataset.i], b.dataset.d);
+});
+$('dir').addEventListener('change', e => addFiles(e.target.files));
+$('files').addEventListener('change', e => addFiles(e.target.files));
+$('q').addEventListener('input', e => { query = e.target.value; render(); });
+document.querySelector('thead').addEventListener('click', e => { const s = e.target.dataset.s; if (!s) return; sortDir = sortBy === s ? -sortDir : 1; sortBy = s; render(); });
+$('demos').addEventListener('click', async () => { await initAudio(); await Promise.all([loadDemo('A'), loadDemo('B')]); });
+$('skel').addEventListener('click', e => { showSkel = !showSkel; e.target.classList.toggle('on', showSkel); });
+$('outMain').addEventListener('change', async e => { if (ac && ac.setSinkId) { try { await ac.setSinkId(e.target.value === 'default' ? '' : e.target.value); setStatus('Mix now goes to ' + e.target.selectedOptions[0].textContent); } catch (err) { setStatus('Could not move the mix to that output'); } } });
+$('outHp').addEventListener('change', e => setHpOut(e.target.value));
+async function findOutputs() {
+  // Chrome exposes non-default outputs only after a microphone grant; open the mic for an instant and close it
+  // once granted, never open the mic again: opening an AirPods mic drops them into low-quality "call" mode
+  let granted = false; try { granted = (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; } catch (e) {}
+  if (!granted) {
+    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); }
+    catch (e) { setStatus('Microphone permission was refused, so Chrome keeps the output list hidden (' + e.name + ')'); return; }
+  }
+  await listOutputs();
+  const names = [...$('outHp').options].slice(2).map(o => o.textContent);
+  setStatus(names.length ? 'Outputs found: ' + names.join(', ') : 'No extra outputs found. Are the AirPods connected to this Mac?');
+}
+$('findOut').addEventListener('click', findOutputs);
+$('hpTest').addEventListener('click', async () => {
+  if (!$('outHp').value) { setStatus('Choose a headphone output first (click "Find outputs" if the AirPods are missing)'); return; }
+  await initAudio(); await ac.resume();          // works from the setup screen too, before Start
+  await setHpOut($('outHp').value);
+  try { await hp.el.play(); } catch (e) { setStatus('The browser blocked headphone playback (' + e.name + ')'); return; }
+  const t = ac.currentTime, o = ac.createOscillator(), g2 = ac.createGain();
+  o.frequency.value = 880; g2.gain.setValueAtTime(0, t); g2.gain.linearRampToValueAtTime(0.4, t + 0.02); g2.gain.setValueAtTime(0.4, t + 0.35); g2.gain.linearRampToValueAtTime(0, t + 0.4);
+  o.connect(g2); g2.connect(hp.split ? hp.l : hp.out); o.start(t); o.stop(t + 0.45);
+  setStatus('Beep sent to the headphones only. If you heard it from the speakers, the mix and headphones are on the same device.');
+});
+$('hpMix').addEventListener('input', e => setHpMix(+e.target.value));
+$('hpVol').addEventListener('input', e => { if (hp.out) hp.out.gain.value = +e.target.value; });
+$('spkDelay').addEventListener('input', e => { $('spkD').textContent = e.target.value + 'ms'; if (spk) spk.delayTime.setTargetAtTime(+e.target.value / 1000, ac.currentTime, 0.02); });
+navigator.mediaDevices?.addEventListener?.('devicechange', () => { if (ac) listOutputs(); });
+$('amBars').addEventListener('change', e => { amBars = +e.target.value; });
+$('fs').addEventListener('click', async () => {
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else await $('play').requestFullscreen(); } catch (e) { setStatus('Fullscreen is not available here'); }
+});
+document.addEventListener('fullscreenchange', () => { $('fs').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'; });
+const dblBtn = () => { $('dbl').textContent = 'Double-pinch reset: ' + (dblReset ? 'on' : 'off'); $('dbl').classList.toggle('on', dblReset); };
+dblBtn();
+$('dbl').addEventListener('click', () => { dblReset = !dblReset; try { localStorage.setItem('djcam-dbl', dblReset ? '1' : '0'); } catch (e) {} dblBtn(); });
+$('autodj').addEventListener('click', e => {
+  autoDJ = !autoDJ; autoIdx = -1; e.target.textContent = 'Auto DJ: ' + (autoDJ ? 'on' : 'off'); e.target.classList.toggle('on', autoDJ);
+  setStatus(autoDJ ? 'Auto DJ on: each track mixes into the next one from your library before it ends' : 'Auto DJ off');
+});
+const smoothLbl = () => { $('smoothBtn').textContent = 'Smoothing: ' + (smooth ? SMOOTH[smooth].name : 'classic'); $('smoothBtn').classList.toggle('on', smooth > 0); };
+smoothLbl();
+$('smoothBtn').addEventListener('click', () => { smooth = (smooth + 1) % 3; try { localStorage.setItem('djcam-smooth', smooth); } catch (e) {} smoothLbl(); setStatus('Hand smoothing: ' + (smooth ? SMOOTH[smooth].name : 'classic (old)')); });
+$('acue').addEventListener('click', e => { autoCue = !autoCue; e.target.classList.toggle('on', autoCue); });
+$('mLvl').addEventListener('input', e => { masterLvl = +e.target.value; $('mLvlO').textContent = masterLvl < 0.01 ? '−∞' : (40 * Math.log10(masterLvl)).toFixed(1) + 'dB';
+  if (mVol) mVol.gain.setTargetAtTime(masterLvl * masterLvl, ac.currentTime, 0.02); });
+$('agBtn').addEventListener('click', () => { autoGain = !autoGain; $('agBtn').textContent = 'Auto Gain: ' + (autoGain ? 'on' : 'off'); $('agBtn').classList.toggle('on', autoGain);
+  decks.A.applyTrim(); decks.B.applyTrim(); setStatus(autoGain ? 'Auto Gain: every track plays at about the same loudness. TRIM adds to it.' : 'Auto Gain off: tracks play at their own level. Use TRIM.'); });
+$('qBtn').addEventListener('click', () => { quantize = !quantize; $('qBtn').textContent = 'Quantize: ' + (quantize ? 'on' : 'off'); $('qBtn').classList.toggle('on', quantize);
+  setStatus(quantize ? 'Quantize on: hot cues and loops snap to the beat grid.' : 'Quantize off: hot cues and loops start exactly where you press.'); });
+// mix recorder: what the speakers play (after the limiter), saved as a file when you stop
+let rec = null;
+$('recBtn').addEventListener('click', () => {
+  if (!ac || !lim) { setStatus('Start the controller first.'); return; }
+  if (rec) { rec.r.stop(); return; }
+  const dest = ac.createMediaStreamDestination(); lim.connect(dest);
+  const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!type) { setStatus('This browser can\'t record audio.'); return; }
+  const r = new MediaRecorder(dest.stream, { mimeType: type, audioBitsPerSecond: 256000 }), parts = [], t0 = Date.now();
+  r.ondataavailable = e => e.data.size && parts.push(e.data);
+  r.onstop = () => { lim.disconnect(dest); rec = null; clearInterval(tick); $('recBtn').textContent = '● Record mix'; $('recBtn').classList.remove('rec');
+    const a = document.createElement('a'), d = new Date(), pad = n => String(n).padStart(2, '0');
+    a.href = URL.createObjectURL(new Blob(parts, { type })); a.download = `DJ Cam mix ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}-${pad(d.getMinutes())}.${type.includes('mp4') ? 'm4a' : 'webm'}`;
+    document.body.appendChild(a); a.click(); a.remove(); setStatus('Mix saved to your Downloads.'); };
+  r.start(1000); rec = { r }; $('recBtn').classList.add('rec');
+  const tick = setInterval(() => { const sec = Math.floor((Date.now() - t0) / 1000); $('recBtn').textContent = `■ Stop · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }, 500);
+  $('recBtn').textContent = '■ Stop · 0:00'; setStatus('Recording the mix. Press again to stop and save.');
+});
+try { tempoBack = localStorage.getItem('djcam-tempoback') === '1'; } catch (e) {}
+const tbLbl = () => { $('tbBtn').textContent = 'After mix: ' + (tempoBack ? 'back to own tempo' : 'keep tempo'); };
+tbLbl();
+$('tbBtn').addEventListener('click', () => { tempoBack = !tempoBack; tbLbl(); try { localStorage.setItem('djcam-tempoback', tempoBack ? '1' : '0'); } catch (e) {}
+  setStatus(tempoBack ? 'After AUTO MIX the new track glides back to its own tempo over 4 bars.' : 'After AUTO MIX the new track stays at the mix tempo.'); });
+function setTheme(k) {
+  themeKey = k; TH = THEMES[k]; document.documentElement.dataset.theme = k; colCache.clear();
+  for (const d of [decks.A, decks.B]) if (d.wave) d.wave.ov = null;          // redraw the overview waveforms in the new colours
+  $('themeBtn').textContent = 'Look: ' + TH.name; try { localStorage.setItem('djcam-theme', k); } catch (e) {}
+}
+setTheme(themeKey);
+$('themeBtn').addEventListener('click', () => { const ks = Object.keys(THEMES); setTheme(ks[(ks.indexOf(themeKey) + 1) % ks.length]); });
+$('reset').addEventListener('click', () => controls.forEach(c => { if (c.def !== undefined) { c.value = c.def; if (ac) c.set(c.def); } }));
+
+window.__dj = { setBlend: b => { blend = b; if (b) b.t0 = ac.currentTime; }, getBlend: () => blend, hs: handState, decks, analyze, analyzeWave, getWorker: () => worker, getLim: () => lim, makeLoop, controls, hp, getPhone: () => phoneCall, getLink: () => link, getLib: () => lib, setLM: l => { landmarker = l; }, getCalib: () => calib, getRun: () => calibRun, grabs };
+}
+</script>
+</body>
+</html>
