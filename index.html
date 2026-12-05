@@ -35,6 +35,9 @@ h1 span{color:var(--a)}h1 b{color:var(--b);font-weight:800}
 .scard p{margin:0 0 10px;color:#c6cad8;font-size:15px}
 .scard ul{margin:0;padding-left:18px;color:#c6cad8;font-size:15px}.scard li{margin:3px 0}
 .scard .grp{margin-bottom:8px}
+.sstat.off{color:var(--dim)!important}.sstat.wait{color:var(--hot)!important}
+#sPrev{display:block;width:100%;max-height:200px;aspect-ratio:16/9;margin-top:8px;border-radius:10px;background:#000;box-shadow:inset 0 0 0 1px #2a2f40}
+#sPrev[hidden]{display:none}
 .sstat{color:var(--ok,#7cff6b)!important;font-weight:600;font-size:14px!important;margin:4px 0 0!important}
 .chk{display:flex;gap:8px;align-items:center;color:#c6cad8;font-size:14px;margin-top:4px}.chk input{width:18px;height:18px;accent-color:var(--a)}
 #start p{margin:0;color:var(--dim);max-width:46ch}
@@ -102,6 +105,8 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
       <section class="scard"><h3><i>2</i>Camera</h3>
         <p>Use this Mac's camera, an iPhone over Continuity Camera (Chrome), or any phone over Wi-Fi with a QR code.</p>
         <div class="grp" id="sCamSlot"><button id="sCamAllow">Allow camera</button><button id="sQR">Phone via QR</button></div>
+        <p class="sstat off" id="sCam">No camera connected yet</p>
+        <canvas id="sPrev" hidden aria-label="Camera preview"></canvas>
         <label class="chk"><input type="checkbox" id="sCalib"> Calibrate my pinch after starting (10 seconds)</label>
       </section>
       <section class="scard"><h3><i>3</i>Sound</h3>
@@ -1160,12 +1165,20 @@ function frame() {
   const hot = calibRun ? new Set() : hoverSet();
   for (const c of controls) drawControl(c, hot.has(c));
   if (calibRun) drawCalib();
+  if (!$('setup').hidden && video.readyState >= 2) {
+    const pc = $('sPrev'); pc.hidden = false;
+    const pw = Math.round(pc.clientWidth * DPR), ph = Math.round(pc.clientHeight * DPR);
+    if (pc.width !== pw || pc.height !== ph) { pc.width = pw; pc.height = ph; }
+    const f = landmarker ? frameSrc : grabFrame(), px = pc.getContext('2d'), s = Math.min(pw / f.w, ph / f.h), dw = f.w * s, dh = f.h * s;
+    px.clearRect(0, 0, pw, ph); px.save(); if (mirror) { px.translate(pw, 0); px.scale(-1, 1); } px.drawImage(f.el, (pw - dw) / 2, (ph - dh) / 2, dw, dh); px.restore();
+  }
   drawStrip();
   drawHands();
 }
 requestAnimationFrame(frame);
 
 /* ---------- video sources ---------- */
+function camNote(text, kind) { const el = $('sCam'); if (!el) return; el.textContent = text; el.className = 'sstat' + (kind ? ' ' + kind : ''); }
 function setMirror(m, remember) {
   mirror = m; $('mirror').classList.toggle('on', m);
   if (remember && srcKey) { try { const s = JSON.parse(localStorage.getItem('djcam-mirror') || '{}'); s[srcKey] = m; localStorage.setItem('djcam-mirror', JSON.stringify(s)); } catch (e) {} }
@@ -1186,6 +1199,7 @@ async function openCamera(deviceId) {
   const track = video.srcObject.getVideoTracks()[0], lab = track?.label || '';
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('djcam-rot') || '{}'); } catch (e) {}
   srcKey = lab; closePhone();
+  camNote('✓ Camera: ' + (lab || 'connected'));
   setMirror(mirrorFor(lab, !/iphone|camo/i.test(lab)));   // laptop camera: mirror; phone cameras: no mirror (remembered per camera once changed)
   setRot(lab in saved ? saved[lab] : /iphone/i.test(lab) ? 90 : 0, false);
   const caps = track?.getCapabilities ? track.getCapabilities() : {};
@@ -1203,7 +1217,7 @@ navigator.mediaDevices?.addEventListener?.('devicechange', () => listCams());
 $('camref').addEventListener('click', () => listCams().catch(() => {}));
 $('cam').addEventListener('change', e => openCamera(e.target.value).catch(err => setStatus('Could not open that camera (' + err.name + ')')));
 $('desk').addEventListener('click', async () => {
-  try { await useStream(await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false }), true); closePhone(); srcKey = 'desk'; setMirror(mirrorFor('desk', false)); setStatus('Video source: shared window (Desk View)'); }
+  try { await useStream(await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false }), true); camNote('✓ Desk View window'); closePhone(); srcKey = 'desk'; setMirror(mirrorFor('desk', false)); setStatus('Video source: shared window (Desk View)'); }
   catch (e) { setStatus('Sharing was cancelled or blocked (' + e.name + '). On a Mac, allow Screen Recording for Chrome in Privacy settings.'); }
 });
 $('mirror').addEventListener('click', () => setMirror(!mirror, true));
@@ -1239,9 +1253,10 @@ async function startPeer() {
       setRot('phone' in saved ? saved.phone : 180, false);   // phone via QR starts upside-down-corrected
       try { localStorage.setItem('djcam-paired', '1'); } catch (e) {}
       $('pair').hidden = true;
+      camNote('✓ Phone connected · ' + (call.metadata?.lens || 'streaming') + ' · see the preview below');
       setStatus('Phone connected as camera · ' + (call.metadata?.lens || ''));
     });
-    call.on('close', () => { if (phoneCall === call) { phoneCall = null; setStatus('Phone disconnected. Reopen the page on the phone, or pick another camera.'); } });
+    call.on('close', () => { if (phoneCall === call) { camNote('Phone disconnected. Reopen the page on the phone, or allow this Mac\'s camera.', 'wait'); phoneCall = null; setStatus('Phone disconnected. Reopen the page on the phone, or pick another camera.'); } });
   });
   peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
   peer.on('error', e => {
@@ -1272,7 +1287,7 @@ $('phone').addEventListener('click', async () => {
 });
 $('purl').addEventListener('change', () => { try { localStorage.setItem('djcam-phone-url', $('purl').value.trim()); } catch (e) {} drawQR(); });
 $('pcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('purl').value.trim() + '#' + myId()); $('pcopy').textContent = 'Copied ✓'; } catch (e) {} });
-$('pclose').addEventListener('click', () => { $('pair').hidden = true; });
+$('pclose').addEventListener('click', () => { $('pair').hidden = true; if (!phoneCall && !video.srcObject) camNote('No camera connected yet', 'off'); });
 $('pair').addEventListener('click', e => { if (e.target.id === 'pair') $('pair').hidden = true; });
 if (calib.custom) $('calib').textContent = 'Calibrate pinch ✓';
 $('calib').addEventListener('click', () => {
@@ -1322,7 +1337,7 @@ $('sCamAllow').addEventListener('click', async () => {
   try { await openCamera(); if (!$('sCamSlot').contains($('cam'))) { mountIn($('cam'), $('sCamSlot')); mountIn($('camref'), $('sCamSlot')); } $('sCamAllow').hidden = true; }
   catch (e) { setStatus('No camera access (' + e.name + ')'); }
 });
-$('sQR').addEventListener('click', () => $('phone').click());
+$('sQR').addEventListener('click', () => { if (!phoneCall) camNote('Waiting for the phone… scan the QR code and tap Start on the phone', 'wait'); $('phone').click(); });
 $('setupBtn').addEventListener('click', openSetup);
 setTimeout(() => { openSetup(); listOutputs().catch(() => {}); });   // after the whole script (library etc.) is initialised
 $('go').addEventListener('click', async () => {
