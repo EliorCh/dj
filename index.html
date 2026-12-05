@@ -27,14 +27,28 @@ h1 span{color:var(--a)}h1 b{color:var(--b);font-weight:800}
 .aebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--panel)}
 .aebar p{margin:0;max-width:80ch;color:#c6cad8;font-size:15px}.aebar .go{padding:10px 34px;font-size:18px}
 #aeC{flex:1;width:100%;min-height:0;touch-action:none;cursor:crosshair}
+#recal{position:absolute;z-index:3;top:12px;left:50%;transform:translateX(-50%);width:min(92%,760px);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;background:#1b1810f2;color:#ffd23f;border-radius:12px;padding:10px 14px;box-shadow:0 0 0 1px #ffd23f66,0 10px 30px #000a;font-weight:600;font-size:15px}
+#recal[hidden]{display:none}#recal span{flex:1 1 320px}
 #setup{position:fixed;inset:0;z-index:30;overflow:auto;padding:24px 16px;background:radial-gradient(circle at 20% 10%,#21d4fd22,transparent 40%),radial-gradient(circle at 85% 90%,#ff3d8b22,transparent 40%),#07080df5}
 #setup[hidden]{display:none}
 .sbox{max-width:1100px;margin:0 auto}
 .shead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
 .shead h2{margin:0;font-size:clamp(22px,2.6vw,30px);font-weight:800}.shead h2 span{color:var(--a)}.shead h2 b{color:var(--b)}
-.sfoot{display:grid;justify-items:center;gap:8px;margin:18px 0 8px}.sfoot p{margin:0;color:var(--dim);font-size:14px;text-align:center}
-.go{font-size:22px;padding:14px 64px;min-width:min(100%,320px);background:linear-gradient(90deg,var(--a),var(--b));color:#fff;box-shadow:none}
-.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.sfoot{display:grid;justify-items:center;gap:6px;margin:14px 0 4px}.sfoot p{margin:0;color:var(--dim);font-size:14px;text-align:center}
+.go{font-size:20px;padding:12px 40px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;box-shadow:none}
+#setup{display:flex}#setup[hidden]{display:none}
+.sbox{width:100%;max-width:860px;margin:auto;display:flex;flex-direction:column;max-height:100%}
+.sgrid{display:block;flex:1;min-height:0;overflow:auto}
+.sgrid .scard{display:none}.sgrid .scard.on{display:block;font-size:16px;padding:20px 22px}
+.scard.on h3{font-size:22px}.scard.on p,.scard.on li{font-size:16px}
+.steps{list-style:none;display:flex;gap:6px;padding:0;margin:0 0 12px;counter-reset:s}
+.steps li{flex:1}.steps button{width:100%;display:flex;align-items:center;gap:8px;justify-content:center;font-size:15px;color:var(--dim)}
+.steps button i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#2a2f40;color:var(--ink);font-size:13px;font-weight:800}
+.steps .done button{color:var(--ink)}.steps .done button i{background:#7cff6b;color:#07080d}
+.steps .cur button{color:#fff;box-shadow:inset 0 0 0 2px var(--a)}.steps .cur button i{background:var(--a);color:#07080d}
+.snav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.snav #sBack{min-width:120px}.snav .go{min-width:220px}
+#sNext[hidden],#go[hidden],#sBack[hidden]{display:none}
 .scard{background:var(--panel);border-radius:14px;padding:16px 18px;box-shadow:inset 0 0 0 1px #2a2f40}
 .scard h3{margin:0 0 6px;font-size:18px;display:flex;align-items:center;gap:10px}
 .scard h3 i{font-style:normal;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--a);color:#07080d;font-size:14px;font-weight:800}
@@ -43,7 +57,7 @@ h1 span{color:var(--a)}h1 b{color:var(--b);font-weight:800}
 .scard .grp{margin-bottom:8px}
 .sline{min-height:1.4em;margin:-6px 0 12px;color:var(--hot);font-size:14px;font-weight:600}
 .sstat.off{color:var(--dim)!important}.sstat.wait{color:var(--hot)!important}
-#sPrev{display:block;width:100%;max-height:200px;aspect-ratio:16/9;margin-top:8px;border-radius:10px;background:#000;box-shadow:inset 0 0 0 1px #2a2f40}
+#sPrev{display:block;height:clamp(110px,26vh,300px);width:auto;max-width:100%;aspect-ratio:16/9;margin-top:8px;border-radius:10px;background:#000;box-shadow:inset 0 0 0 1px #2a2f40}
 #sPrev[hidden]{display:none}
 .sstat{color:var(--ok,#7cff6b)!important;font-weight:600;font-size:14px!important;margin:4px 0 0!important}
 .ghostlink{background:none;box-shadow:none;color:var(--a);padding:4px 0;min-height:32px;font-weight:600;text-decoration:underline}
@@ -104,6 +118,12 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
 <div id="setup" role="dialog" aria-labelledby="setupT">
   <div class="sbox">
     <div class="shead"><h2 id="setupT"><span>DJ</span> <b>Cam</b> Controller · setup</h2></div>
+    <ol class="steps" id="steps">
+      <li><button data-s="0"><i>1</i>Music</button></li>
+      <li><button data-s="1"><i>2</i>Camera</button></li>
+      <li><button data-s="2"><i>3</i>Sound</button></li>
+      <li><button data-s="3"><i>4</i>How to play</button></li>
+    </ol>
     <p id="sStatus" class="sline" aria-live="polite"></p>
     <div class="sgrid">
       <section class="scard"><h3><i>1</i>Music</h3>
@@ -115,16 +135,15 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
         <p>Use this Mac's camera, an iPhone over Continuity Camera (Chrome), or any phone over Wi-Fi with a QR code.</p>
         <div class="grp" id="sCamSlot"><button id="sCamAllow">Allow camera</button><button id="sQR">Phone via QR</button></div>
         <p class="sstat off" id="sCam">No camera connected yet</p>
-        <canvas id="sPrev" hidden aria-label="Camera preview"></canvas>
         <p class="sstat off" id="sHT">Hand tracking: loading…</p>
-        <div class="grp"><button id="sCalBtn" disabled>Calibrate pinch</button><button id="sAreaBtn" disabled>Mark play area (pinch 4 corners)</button></div>
-        <button id="sArea" class="ghostlink">…or drag the corners with the mouse now</button>
+        <div class="grp"><button id="sCalBtn" disabled>Calibrate pinch</button><button id="sAreaBtn" disabled>Mark play area (draw it with a pinch)</button><button id="sArea" class="ghostlink">…or drag corners with the mouse</button></div>
+        <canvas id="sPrev" hidden aria-label="Camera preview"></canvas>
       </section>
       <section class="scard"><h3><i>3</i>Sound</h3>
         <p>Speakers play the mix. For headphone cueing pick AirPods (click "Find outputs" first, Chrome only lists them after a one-time microphone permission) or use Split Cue on one pair.</p>
         <div id="sAudioSlot"></div>
       </section>
-      <section class="scard"><h3><i>?</i>How to play</h3>
+      <section class="scard"><h3><i>4</i>How to play</h3>
         <ul>
           <li><b>Pinch</b> thumb and index over a control to grab it; open your fingers to let go.</li>
           <li>Faders and knobs: move your hand <b>up/down</b>. Crossfader: <b>left/right</b>.</li>
@@ -136,8 +155,9 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
       </section>
     </div>
     <div class="sfoot">
-      <button id="go" class="go">Start</button>
+      <div class="snav"><button id="sBack">◀ Back</button><button id="sNext" class="go">Next ▶</button><button id="go" class="go">Start</button></div>
       <p id="sSum"></p>
+      <button id="sSkip" class="ghostlink">Start now with these settings</button>
     </div>
   </div>
 </div>
@@ -160,6 +180,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
   <canvas id="wf" aria-label="Waveforms of both decks"></canvas>
   <div class="stage" id="stage">
     <video id="video" playsinline muted></video>
+    <div id="recal" hidden role="alert"><span id="recalT"></span><button id="recalGo">Re-mark play area</button><button id="recalNo">Ignore</button></div>
     <canvas id="cv"></canvas>
   </div>
   </div>
@@ -244,7 +265,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
     <div><h3>CUE, Auto Cue and browser</h3><p>When the deck sits on its cue point, holding CUE plays from it and releasing jumps back. Pressing ▶ while holding, or dragging the pinch from CUE onto ▶ and letting go there, keeps it playing. When the deck is stopped elsewhere, CUE sets a new cue point there. Auto Cue puts every new track on its first sound. At the top of the mixer, ▲▼ step through the library (hold to scroll fast) and LOAD A / LOAD B load the selected track. A quick double pinch on a control resets it to its default.</p></div>
     <div><h3>Headphones (CUE)</h3><p>If the AirPods are missing from the list, click "Find outputs" once (Chrome only lists them after the microphone is allowed). Pick your AirPods under "Headphones" and the computer speakers or wired output under "Speakers / mix". The CUE buttons in the mixer send a channel to the headphones before its volume fader, so you can prepare the next track without the room hearing it. The CUE↔MIX slider sets how much of the mix you also hear in the headphones. Without AirPods, Split Cue plays the cue in the left ear and the mix in the right.</p></div>
     <div><h3>SYNC</h3><p>SYNC on one deck locks it to the other: its tempo follows the other deck's BPM and the beats are phase-aligned. Moving the tempo fader by hand turns SYNC off. The four dots next to the BPM show which beat of the bar you're on.</p></div>
-    <div><h3>Play area</h3><p>"Play area" asks you to pinch at four comfortable spots, one per corner (top-left, top-right, bottom-right, bottom-left), and builds the area from them. "Fine-tune corners" lets you drag the four corners on the camera picture instead. The controller is then stretched over exactly that area and the picture is straightened to match, so the controls sit on the table. Every fraction of a second the camera picture is compared with the one taken when you saved: if the camera is bumped, the area moves with it. Big moves or a rotated camera need re-marking.</p></div>
+    <div><h3>Play area</h3><p>"Play area" asks you to pinch and trace around the area where your hands will play, like drawing a big rectangle on the table; its four corners become the controller's corners. "Fine-tune corners" lets you drag the four corners on the camera picture instead. The controller is then stretched over exactly that area and the picture is straightened to match, so the controls sit on the table. Every fraction of a second the camera picture is compared with the one taken when you saved: if the camera is bumped, the area moves with it. Big moves or a rotated camera need re-marking.</p></div>
     <div><h3>Desk View</h3><p>On a Mac using an iPhone as a webcam (Continuity Camera) or a 12MP Center Stage camera, open Desk View, click "Desk View" here and pick its window. The picture becomes a top-down view of the desk and mirroring turns off automatically.</p></div>
   </section>
 </div>
@@ -895,41 +916,51 @@ function startAreaCal() {
   if (areaCal) { area = areaCal.prev; updateAreaH(); areaCal = null; setStatus('Play area setup cancelled'); returnToSetup(); return; }
   for (const k of [...grabs.keys()]) if (!k.startsWith('m')) grabs.delete(k);
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  areaCal = { pts: [], wait: performance.now() + 800, prev: area };
-  area = null; areaOff = [0, 0]; updateAreaH();               // raw camera mapping while the corners are taken
-  setStatus('Play area: pinch at each corner in turn');
+  areaCal = { pts: [], who: null, wait: performance.now() + 600, prev: area, msg: '' };
+  area = null; areaOff = [0, 0]; updateAreaH();               // raw camera mapping while the area is traced
+  setStatus('Play area: pinch and trace around the area you want to play in');
 }
-function areaCalHand(st, ratio, lms, now) {
+// trace mode: pinch, draw around the comfortable area, open the hand. One hand only (the first that pinches).
+function areaCalHand(st, ratio, lms, now, key) {
   const raw = st.acP ? ratio < calib.off : ratio < calib.on;
   if (raw !== !!st.acP) {
     if (!st.acS) st.acS = now;
-    if (now - st.acS > 120) {
+    if (now - st.acS > 90) {
       st.acP = raw; st.acS = 0; st.pinched = raw;
-      if (raw && now > areaCal.wait) {
-        areaCal.pts.push([(lms[4].x + lms[8].x) / 2, (lms[4].y + lms[8].y) / 2]); areaCal.wait = now + 700;
-        if (areaCal.pts.length === 4) finishAreaCal();
-      }
+      if (raw && now > areaCal.wait && !areaCal.who) { areaCal.who = key; areaCal.pts = []; areaCal.msg = ''; }
+      if (!raw && areaCal.who === key) { areaCal.who = null; tryFinishAreaCal(); }
     }
   } else st.acS = 0;
+  if (st.acP && areaCal && areaCal.who === key) {
+    const p = [(lms[4].x + lms[8].x) / 2, (lms[4].y + lms[8].y) / 2], last = areaCal.pts[areaCal.pts.length - 1];
+    if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.004) areaCal.pts.push(p);
+  }
 }
-function finishAreaCal() {
-  const p = areaCal.pts, cx = p.reduce((a, q) => a + q[0], 0) / 4, cy = p.reduce((a, q) => a + q[1], 0) / 4;
-  area = { q: p.map(([x, y]) => [cx + (x - cx) * 1.08, cy + (y - cy) * 1.08]) };   // a little margin so the outermost controls stay reachable
+function tryFinishAreaCal() {
+  const P = areaCal.pts.map(q => ({ q, c: toCanvas({ x: q[0], y: q[1] }) }));      // canvas coords = what you see (mirror included)
+  if (P.length < 12) { areaCal.msg = 'That was too short: pinch and keep the pinch while you draw all the way around'; return; }
+  const xs = P.map(p => p.c[0]), ys = P.map(p => p.c[1]);
+  if (Math.max(...xs) - Math.min(...xs) < W * 0.2 || Math.max(...ys) - Math.min(...ys) < H * 0.15) { areaCal.msg = 'That area is very small: draw a bigger shape around where your hands will play'; return; }
+  // the four corners of the traced shape, as seen on screen
+  const pick = f => P.reduce((a, b) => f(b.c) > f(a.c) ? b : a).q;
+  const q = [pick(([x, y]) => -x - y), pick(([x, y]) => x - y), pick(([x, y]) => x + y), pick(([x, y]) => y - x)];
+  const cx = q.reduce((a, v) => a + v[0], 0) / 4, cy = q.reduce((a, v) => a + v[1], 0) / 4;
+  area = { q: q.map(([x, y]) => [cx + (x - cx) * 1.06, cy + (y - cy) * 1.06]), palm: recentPalm(6000) || undefined };   // a little margin so the outermost controls stay reachable
   areaCal = null; areaOff = [0, 0]; areaCand = null; updateAreaH(); saveArea(); areaRef = grayFrame();
   $('areaBtn').classList.add('on');
-  setStatus('Play area saved from your four pinches. Use "Fine-tune corners" to adjust it with the mouse.'); camNote('✓ Play area set'); returnToSetup();
+  setStatus('Play area saved from your drawing. "Fine-tune corners" adjusts it with the mouse.'); camNote('✓ Play area set'); returnToSetup();
 }
 function drawAreaCal() {
-  g.fillStyle = 'rgba(7,8,13,.62)'; g.fillRect(0, 0, W, H);
-  const i = areaCal.pts.length, [tx, ty] = AC_POS[i], pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
-  g.strokeStyle = '#ffd23f'; g.lineWidth = 4 * DPR; g.beginPath(); g.arc(tx * W, ty * H, (26 + 10 * pulse) * DPR, 0, 7); g.stroke();
-  g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(tx * W, ty * H, 8 * DPR, 0, 7); g.fill();
-  const done = areaCal.pts.map(q => toCanvas({ x: q[0], y: q[1] }));
-  g.strokeStyle = '#21d4fd'; g.lineWidth = 3 * DPR; g.beginPath(); done.forEach(([a, b], k) => k ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke();
-  done.forEach(([a, b], k) => { g.fillStyle = '#21d4fd'; g.beginPath(); g.arc(a, b, 10 * DPR, 0, 7); g.fill(); label(String(k + 1), a, b, H * 0.022, '#07080d', 'center', 800); });
-  label(`Play area · corner ${i + 1} of 4`, W / 2, H * 0.4, H * 0.045, '#fff', 'center', 800);
-  label(`Put your hand where the ${AC_NAMES[i].toUpperCase()} of the controller should be, somewhere comfortable, and pinch`, W / 2, H * 0.48, H * 0.026, '#ffd23f', 'center', 600);
-  label('Click "Play area" again to cancel', W / 2, H * 0.55, H * 0.02, '#8a90a6', 'center', 400);
+  g.fillStyle = 'rgba(7,8,13,.6)'; g.fillRect(0, 0, W, H);
+  const pts = areaCal.pts.map(q => toCanvas({ x: q[0], y: q[1] })), drawing = !!areaCal.who;
+  if (pts.length > 1) {
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 5 * DPR; g.lineJoin = g.lineCap = 'round';
+    g.beginPath(); pts.forEach(([a, b], k) => k ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke();
+  }
+  label(drawing ? 'Drawing… go all the way around, then open your hand' : 'Play area', W / 2, H * 0.4, H * 0.045, '#fff', 'center', 800);
+  if (!drawing) label('Pinch and trace around the area you want to play in, like drawing a big rectangle on the table. Open your hand to finish.', W / 2, H * 0.48, H * 0.025, '#ffd23f', 'center', 600);
+  if (areaCal.msg && !drawing) label(areaCal.msg, W / 2, H * 0.54, H * 0.023, '#ff8a3d', 'center', 600);
+  label('Click "Play area" again to cancel', W / 2, H * 0.6, H * 0.02, '#8a90a6', 'center', 400);
 }
 function solveH(src, dst) {                       // 4 point pairs → 3×3 homography (h33 = 1)
   const A = [], b = [];
@@ -947,11 +978,12 @@ function updateAreaH() { areaH = area ? solveH(areaQuad(), [[0, 0], [1, 0], [1, 
 function loadArea() {
   setTimeout(() => $('areaBtn') && $('areaBtn').classList.toggle('on', !!area));
   let m = {}; try { m = JSON.parse(localStorage.getItem('djcam-area') || '{}'); } catch (e) {}
-  area = m[srcKey] ? { q: m[srcKey] } : null; areaOff = [0, 0]; areaRef = null; areaCand = null; updateAreaH();
+  const v = m[srcKey]; area = v ? (Array.isArray(v) ? { q: v } : { q: v.q, palm: v.palm }) : null;
+  areaOff = [0, 0]; areaRef = null; areaCand = null; updateAreaH(); hideRecal();
 }
 function saveArea() {
   let m = {}; try { m = JSON.parse(localStorage.getItem('djcam-area') || '{}'); } catch (e) {}
-  if (area) m[srcKey] = area.q; else delete m[srcKey];
+  if (area) m[srcKey] = { q: area.q, palm: area.palm }; else delete m[srcKey];
   try { localStorage.setItem('djcam-area', JSON.stringify(m)); } catch (e) {}
 }
 function drawTri(ctx, img, s, d) {                // affine-map one source triangle onto one canvas triangle
@@ -1001,7 +1033,9 @@ function finishCalib() {
   $('calib').textContent = 'Calibrate pinch ✓';
   setStatus(`Calibration saved. Pinch grabs below ${calib.on} and releases above ${calib.off} (your relaxed hand: ${lo.toFixed(2)}, pinch: ${hi.toFixed(2)})`);
 }
-let handSeq = 0, dblReset = true;
+let handSeq = 0, dblReset = true, palmLog = [];
+const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const recentPalm = ms => median(palmLog.filter(([t]) => performance.now() - t < ms).map(([, v]) => v));
 try { dblReset = localStorage.getItem('djcam-dbl') !== '0'; } catch (e) {}
 function matchHands(list) {
   // MediaPipe's left/right labels can flip between frames; follow each hand by where its wrist was last frame instead
@@ -1019,6 +1053,7 @@ function processHands(res) {
     const ar = frameSrc.w / frameSrc.h;
     const dist = (a, b) => Math.hypot((lms[a].x - lms[b].x) * ar, lms[a].y - lms[b].y);
     const ratio = dist(4, 8) / Math.max(1e-4, dist(0, 9));
+    palmLog.push([now, dist(0, 9)]); if (palmLog.length > 400) palmLog.splice(0, 100);
     const [tx, ty] = toCanvas(lms[4]), [ix, iy] = toCanvas(lms[8]);
     const rawX = (tx + ix) / 2, rawY = (ty + iy) / 2;
     let st = handState.get(key);
@@ -1028,7 +1063,7 @@ function processHands(res) {
     handState.set(key, st);
     const out = { key, lms, st, color: st.col };
     if (calibRun) { calibSample(ratio); return out; }
-    if (areaCal) { areaCalHand(st, ratio, lms, now); return out; }
+    if (areaCal) { areaCalHand(st, ratio, lms, now, key); return out; }
     if (!$('setup').hidden) return out;
     const raw = st.pinched ? ratio < calib.off : ratio < calib.on;
     if (raw !== st.pinched) {
@@ -1239,6 +1274,18 @@ setInterval(() => {
     setStatus(r.edge ? 'The camera moved a lot: the play area followed as far as it can. Re-mark it with "Play area" if the controls feel off.' : 'Camera moved: the play area followed it');
   }
 }, 700);
+let recalOff = false;
+function hideRecal() { const b = $('recal'); if (b) b.hidden = true; }
+setInterval(() => {
+  if (!area || !area.palm || areaCal || calibRun || !$('setup').hidden) return;
+  const pts = palmLog.filter(([t]) => performance.now() - t < 3000); if (pts.length < 20) return;
+  const r = median(pts.map(([, v]) => v)) / area.palm;
+  if (r > 0.8 && r < 1.25) { hideRecal(); recalOff = false; return; }
+  if ((r > 1.45 || r < 0.69) && !recalOff && $('recal').hidden) {
+    $('recalT').textContent = `Your hands look ${r > 1 ? 'much bigger' : 'much smaller'} than when you marked the play area (${Math.round(r * 100)}%): you or the camera moved ${r > 1 ? 'closer' : 'away'}. Re-mark the play area?`;
+    $('recal').hidden = false;
+  }
+}, 1000);
 let viewMode = 'full', stallT = -1, stallAt = 0, stallWarn = 0, link = '', lastStats = null;
 setInterval(async () => {          // what actually arrives from the phone: fps, resolution, packet loss
   if (!phoneCall || !phoneCall.peerConnection || srcKey !== 'phone') { link = ''; lastStats = null; return; }
@@ -1471,7 +1518,7 @@ $('aeC').addEventListener('pointermove', e => {
 });
 $('aeC').addEventListener('pointerup', () => { aeDrag = -1; });
 $('aeSave').addEventListener('click', () => {
-  area = { q: aeH.map(aeToDisp) }; areaOff = [0, 0]; areaCand = null; updateAreaH(); saveArea();
+  area = { q: aeH.map(aeToDisp), palm: recentPalm(4000) || undefined }; areaOff = [0, 0]; areaCand = null; updateAreaH(); saveArea();
   areaRef = grayFrame(); $('areaEd').hidden = true; $('areaBtn').classList.add('on');
   setStatus('Play area saved: the controller now covers the area you marked'); camNote('✓ Play area set · the controller covers the marked area');
 });
@@ -1479,6 +1526,13 @@ $('aeFull').addEventListener('click', () => { area = null; updateAreaH(); saveAr
 $('aeCancel').addEventListener('click', () => { $('areaEd').hidden = true; });
 $('areaBtn').addEventListener('click', startAreaCal);
 $('areaFine').addEventListener('click', openAreaEditor);
+$('recalGo').addEventListener('click', () => { hideRecal(); startAreaCal(); });
+$('recalNo').addEventListener('click', () => { hideRecal(); recalOff = true; });
+$('sBack').addEventListener('click', () => showStep(sStep - 1));
+$('sNext').addEventListener('click', () => showStep(sStep + 1));
+$('sSkip').addEventListener('click', () => $('go').click());
+document.querySelectorAll('#steps button').forEach(b => b.addEventListener('click', () => showStep(+b.dataset.s)));
+document.addEventListener('keydown', e => { if ($('setup').hidden || /INPUT|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') showStep(sStep + 1); if (e.key === 'ArrowLeft') showStep(sStep - 1); });
 $('sCalBtn').addEventListener('click', () => fromSetup(() => $('calib').click()));
 $('sAreaBtn').addEventListener('click', () => fromSetup(startAreaCal));
 $('sArea').addEventListener('click', () => { openAreaEditor(); });
@@ -1596,13 +1650,24 @@ function fromSetup(run) {
   if (!landmarker || !video.srcObject) return;
   backToSetup = true; $('setup').hidden = true; window.scrollTo(0, 0); setTimeout(run, 250);
 }
-function returnToSetup() { if (backToSetup) { backToSetup = false; setTimeout(() => { $('setup').hidden = false; setupReady(); }, 1400); } }
+function returnToSetup() { if (backToSetup) { backToSetup = false; setTimeout(() => { $('setup').hidden = false; setupReady(); showStep(1); }, 1400); } }
 try { history.scrollRestoration = 'manual'; } catch (e) {}
 window.scrollTo(0, 0);
 const homes = [];
 function mountIn(el, slot) { const ph = document.createComment('home'); el.before(ph); homes.push([el, ph]); slot.appendChild(el); }
 function sendHome() { while (homes.length) { const [el, ph] = homes.pop(); ph.replaceWith(el); } }
+let sStep = 0;
+function showStep(i) {
+  const cards = [...document.querySelectorAll('.sgrid .scard')];
+  sStep = Math.max(0, Math.min(cards.length - 1, i));
+  cards.forEach((c, k) => c.classList.toggle('on', k === sStep));
+  document.querySelectorAll('#steps li').forEach((li, k) => { li.className = k === sStep ? 'cur' : k < sStep ? 'done' : ''; li.querySelector('button').setAttribute('aria-current', k === sStep ? 'step' : 'false'); });
+  const last = sStep === cards.length - 1;
+  $('sBack').hidden = sStep === 0; $('sNext').hidden = last; $('go').hidden = !last; $('sSkip').hidden = last;
+  $('setup').scrollTop = 0;
+}
 function openSetup() {
+  showStep(0);
   $('setup').hidden = false;
   mountIn(document.querySelector('.bar.audio .grp'), $('sAudioSlot'));
   if (video.srcObject) { mountIn($('cam'), $('sCamSlot')); mountIn($('camref'), $('sCamSlot')); }
