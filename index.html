@@ -1066,7 +1066,7 @@ function drawHands() {
     }
   }
 }
-let viewMode = 'full';
+let viewMode = 'full', stallT = -1, stallAt = 0, stallWarn = 0;
 const mk = document.createElement('canvas'), mg = mk.getContext('2d');
 function drawCutout() {
   if (!video.videoWidth || !hands.length) return;
@@ -1154,6 +1154,11 @@ function frame() {
     infer = infer * 0.9 + (performance.now() - t0) * 0.1; frames++;
   }
   if (ac) { updateSync(); automixTick(); }
+  if (srcKey === 'phone' && video.srcObject) {
+    const tn = performance.now();
+    if (video.currentTime !== stallT) { stallT = video.currentTime; stallAt = tn; }
+    else if (tn - stallAt > 2000 && tn - stallWarn > 4000) { stallWarn = tn; setStatus('Phone video stalled: Wi-Fi is struggling (AirPods on Bluetooth compete with it). It recovers on its own; for a steady feed use the iPhone on a cable.'); camNote('Phone video stalled, waiting for it to recover…', 'wait'); }
+  }
   for (const gr of grabs.values()) if (gr.button && gr.c.repeat && performance.now() - gr.t > 420 && performance.now() - (gr.rep || 0) > 110) { gr.rep = performance.now(); gr.c.press(); gr.c.flash = gr.rep; }
   for (const gr of grabs.values()) if (gr.button && gr.c.hold && !gr.fired && decks[gr.c.deck].padMode !== 'fx' && decks[gr.c.deck].cues[gr.c.hc] != null && performance.now() - gr.t > 900) { gr.fired = true; gr.c.hold(); gr.c.flash = performance.now(); }
   const now = performance.now();
@@ -1470,8 +1475,12 @@ $('outMain').addEventListener('change', async e => { if (ac && ac.setSinkId) { t
 $('outHp').addEventListener('change', e => setHpOut(e.target.value));
 async function findOutputs() {
   // Chrome exposes non-default outputs only after a microphone grant; open the mic for an instant and close it
-  try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); }
-  catch (e) { setStatus('Microphone permission was refused, so Chrome keeps the output list hidden (' + e.name + ')'); return; }
+  // once granted, never open the mic again: opening an AirPods mic drops them into low-quality "call" mode
+  let granted = false; try { granted = (await navigator.permissions.query({ name: 'microphone' })).state === 'granted'; } catch (e) {}
+  if (!granted) {
+    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); }
+    catch (e) { setStatus('Microphone permission was refused, so Chrome keeps the output list hidden (' + e.name + ')'); return; }
+  }
   await listOutputs();
   const names = [...$('outHp').options].slice(2).map(o => o.textContent);
   setStatus(names.length ? 'Outputs found: ' + names.join(', ') : 'No extra outputs found. Are the AirPods connected to this Mac?');

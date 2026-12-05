@@ -47,7 +47,7 @@ const ULTRA = /ultra|אולטרה|רחבה במיוחד|0[.,]5/i;
 
 async function cams() { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); }
 async function open(deviceId) {
-  const video = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } };   // 30 fps leaves bandwidth for resolution
+  const video = { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30, max: 30 } };   // 540p is plenty for hand tracking and survives a busy Wi-Fi
   if (deviceId) video.deviceId = { exact: deviceId }; else video.facingMode = { ideal: 'environment' };
   const s = await navigator.mediaDevices.getUserMedia({ video, audio: false });
   if (stream) stream.getTracks().forEach(t => t.stop());
@@ -90,7 +90,7 @@ function connect() {
       if (pc.connectionState === 'connected') {
         say('Connected and streaming ✓', 'ok');
         const snd = pc.getSenders().find(x => x.track && x.track.kind === 'video');
-        if (snd) { const prm = snd.getParameters(); prm.encodings = prm.encodings && prm.encodings.length ? prm.encodings : [{}]; prm.encodings[0].maxBitrate = 6000000; prm.encodings[0].scaleResolutionDownBy = 1; prm.degradationPreference = 'maintain-resolution'; snd.setParameters(prm).catch(() => {}); }
+        if (snd) { const prm = snd.getParameters(); prm.encodings = prm.encodings && prm.encodings.length ? prm.encodings : [{}]; prm.encodings[0].maxBitrate = 2500000; prm.degradationPreference = 'balanced'; snd.setParameters(prm).catch(() => {}); }
       }
       if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') retry('Connection dropped');
     });
