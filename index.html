@@ -179,6 +179,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
       <button id="skel" class="on">Hand skeleton</button>
       <button id="acue" class="on">Auto Cue</button>
       <button id="reset">Reset controls</button>
+      <button id="dbl">Double-pinch reset: on</button>
       <label class="sel">Auto mix <select id="amBars"><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option></select></label>
       <button id="fs">Fullscreen</button>
       <button id="setupBtn">Setup &amp; help</button>
@@ -839,7 +840,8 @@ function grabStart(key, px, py, ox = px, oy = py, dwell = null) {
   if (c.id.endsWith('tempo')) decks[c.deck].sync = false;
   if (c.type === 'jog') c.start(px, py);
   const now = performance.now();
-  if (c.def !== undefined && c.tapT && now - c.tapT < 450) { c.value = c.def; c.set(c.def); c.tapT = 0; c.flash = now; }
+  const dtOk = key.startsWith('m') || dblReset;
+  if (dtOk && c.def !== undefined && c.tapT && c.tapKey === key && now - c.tapT < 300) { c.value = c.def; c.set(c.def); c.tapT = 0; c.flash = now; setStatus(c.label + ' reset'); }
   grabs.set(key, { c, sx: ox, sy: oy, sv: c.value, t0: now }); return c;
 }
 function grabMove(key, px, py) {
@@ -858,7 +860,7 @@ const grabEnd = key => {
   const gr = grabs.get(key); if (!gr) return;
   if (gr.c.release) gr.c.release(gr);
   const c = gr.c, now = performance.now();
-  if (!gr.button && c.def !== undefined) c.tapT = now - gr.t0 < 350 && Math.abs(c.value - gr.sv) < 0.03 * (c.max - c.min) ? now : 0;
+  if (!gr.button && c.def !== undefined) { c.tapT = now - gr.t0 < 250 && Math.abs(c.value - gr.sv) < 0.01 * (c.max - c.min) ? now : 0; c.tapKey = key; }
   grabs.delete(key);
 };
 
@@ -997,21 +999,32 @@ function finishCalib() {
   $('calib').textContent = 'Calibrate pinch ✓';
   setStatus(`Calibration saved. Pinch grabs below ${calib.on} and releases above ${calib.off} (your relaxed hand: ${lo.toFixed(2)}, pinch: ${hi.toFixed(2)})`);
 }
+let handSeq = 0, dblReset = true;
+try { dblReset = localStorage.getItem('djcam-dbl') !== '0'; } catch (e) {}
+function matchHands(list) {
+  // MediaPipe's left/right labels can flip between frames; follow each hand by where its wrist was last frame instead
+  const pts = list.map(lms => { const [x, y] = toCanvas(lms[0]); return [x, y]; }), keys = new Array(list.length).fill(null), used = new Set(), pairs = [];
+  pts.forEach(([x, y], i) => { for (const [k, st] of handState) if (st.wx != null) pairs.push([Math.hypot(x - st.wx, y - st.wy), i, k]); });
+  pairs.sort((a, b) => a[0] - b[0]);
+  for (const [dd, i, k] of pairs) if (keys[i] == null && !used.has(k) && dd < W * 0.3) { keys[i] = k; used.add(k); }
+  return keys.map((k, i) => { k = k || 'h' + (++handSeq); const st = handState.get(k); if (st) { st.wx = pts[i][0]; st.wy = pts[i][1]; } else handState.set(k, { _new: true, wx: pts[i][0], wy: pts[i][1] }); return k; });
+}
 function processHands(res) {
-  const seen = new Set(), now = performance.now();
+  const now = performance.now(), keysNow = matchHands(res.landmarks || []);
   hands = (res.landmarks || []).map((lms, i) => {
     const cat = res.handedness?.[i]?.[0]?.categoryName || 'H';
-    let key = cat; if (seen.has(key)) key += i; seen.add(key);
+    const key = keysNow[i];
     const ar = frameSrc.w / frameSrc.h;
     const dist = (a, b) => Math.hypot((lms[a].x - lms[b].x) * ar, lms[a].y - lms[b].y);
     const ratio = dist(4, 8) / Math.max(1e-4, dist(0, 9));
     const [tx, ty] = toCanvas(lms[4]), [ix, iy] = toCanvas(lms[8]);
     const rawX = (tx + ix) / 2, rawY = (ty + iy) / 2;
-    const st = handState.get(key) || { x: rawX, y: rawY, pinched: false, since: 0, hist: [] };
+    let st = handState.get(key);
+    if (!st || st._new) st = { x: rawX, y: rawY, pinched: false, since: 0, hist: [], wx: st ? st.wx : 0, wy: st ? st.wy : 0, col: cat === 'Left' ? '#21d4fd' : '#ff3d8b' };
     st.x += (rawX - st.x) * 0.55; st.y += (rawY - st.y) * 0.55; st.ratio = ratio;
     st.hist.push({ t: now, x: st.x, y: st.y }); while (now - st.hist[0].t > 700) st.hist.shift();
     handState.set(key, st);
-    const out = { key, lms, st, color: cat === 'Left' ? '#21d4fd' : '#ff3d8b' };
+    const out = { key, lms, st, color: st.col };
     if (calibRun) { calibSample(ratio); return out; }
     if (areaCal) { areaCalHand(st, ratio, lms, now); return out; }
     const raw = st.pinched ? ratio < calib.off : ratio < calib.on;
@@ -1026,7 +1039,11 @@ function processHands(res) {
     return out;
   });
   const live = new Set(hands.map(h => h.key));
-  for (const k of [...handState.keys()]) if (!live.has(k)) { handState.delete(k); grabEnd(k); }
+  for (const [k, st] of [...handState]) {
+    if (live.has(k)) { st.lost = 0; continue; }
+    st.lost = st.lost || performance.now();                     // a hand that drops out for a moment keeps its grab
+    if (performance.now() - st.lost > 250) { handState.delete(k); grabEnd(k); }
+  }
 }
 
 /* ---------- drawing ---------- */
@@ -1726,6 +1743,9 @@ $('fs').addEventListener('click', async () => {
   try { if (document.fullscreenElement) await document.exitFullscreen(); else await $('play').requestFullscreen(); } catch (e) { setStatus('Fullscreen is not available here'); }
 });
 document.addEventListener('fullscreenchange', () => { $('fs').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen'; });
+const dblBtn = () => { $('dbl').textContent = 'Double-pinch reset: ' + (dblReset ? 'on' : 'off'); $('dbl').classList.toggle('on', dblReset); };
+dblBtn();
+$('dbl').addEventListener('click', () => { dblReset = !dblReset; try { localStorage.setItem('djcam-dbl', dblReset ? '1' : '0'); } catch (e) {} dblBtn(); });
 $('acue').addEventListener('click', e => { autoCue = !autoCue; e.target.classList.toggle('on', autoCue); });
 $('reset').addEventListener('click', () => controls.forEach(c => { if (c.def !== undefined) { c.value = c.def; if (ac) c.set(c.def); } }));
 
