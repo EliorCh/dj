@@ -22,6 +22,11 @@ h1 span{color:var(--a)}h1 b{color:var(--b);font-weight:800}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #start{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:14px;text-align:center;padding:20px;background:radial-gradient(circle at 30% 40%,#21d4fd33,transparent 50%),radial-gradient(circle at 70% 60%,#ff3d8b33,transparent 50%),#07080dee;z-index:2}
 #play:fullscreen{background:var(--bg);display:flex;flex-direction:column;padding:8px;--cw:calc(100vw - 16px);--avail:calc(100vh - var(--wfh) - 24px)}
+#areaEd{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+#areaEd[hidden]{display:none}
+.aebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--panel)}
+.aebar p{margin:0;max-width:80ch;color:#c6cad8;font-size:15px}.aebar .go{padding:10px 34px;font-size:18px}
+#aeC{flex:1;width:100%;min-height:0;touch-action:none;cursor:crosshair}
 #setup{position:fixed;inset:0;z-index:30;overflow:auto;padding:24px 16px;background:radial-gradient(circle at 20% 10%,#21d4fd22,transparent 40%),radial-gradient(circle at 85% 90%,#ff3d8b22,transparent 40%),#07080df5}
 #setup[hidden]{display:none}
 .sbox{max-width:1100px;margin:0 auto}
@@ -110,6 +115,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
         <div class="grp" id="sCamSlot"><button id="sCamAllow">Allow camera</button><button id="sQR">Phone via QR</button></div>
         <p class="sstat off" id="sCam">No camera connected yet</p>
         <canvas id="sPrev" hidden aria-label="Camera preview"></canvas>
+        <button id="sArea">Set play area (table corners)</button>
         <label class="chk"><input type="checkbox" id="sCalib"> Calibrate my pinch after starting (10 seconds)</label>
       </section>
       <section class="scard"><h3><i>3</i>Sound</h3>
@@ -134,6 +140,14 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
   </div>
 </div>
 
+<div id="areaEd" hidden>
+  <div class="aebar">
+    <p><b>Play area.</b> Drag the four corners onto the edges of your table, or wherever your hands will play. The controller is stretched over that area. If the camera moves later, the area follows it.</p>
+    <div class="grp"><button id="aeFull">Whole picture</button><button id="aeCancel">Cancel</button><button id="aeSave" class="go">Save</button></div>
+  </div>
+  <canvas id="aeC" aria-label="Camera picture with four draggable corners"></canvas>
+</div>
+
 <header>
   <h1><span>DJ</span> <b>Cam</b> Controller</h1>
   <div id="status">Waiting to start</div>
@@ -155,6 +169,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
       <button id="desk" title="Pick the Desk View window in the share dialog">Desk View (top-down)</button>
       <button id="mirror" class="on">Mirror</button>
       <button id="rot">Rotate: 0°</button>
+      <button id="areaBtn">Play area</button>
       <button id="phone">Phone as camera (QR)</button>
     </div>
     <div class="grp">
@@ -219,12 +234,13 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
   <section class="help">
     <div><h3>Pinch = grab</h3><p>Touch your thumb to your index finger over a control. While the pinch is held, the control is locked to your hand and follows it. Open your fingers to let go. Buttons only fire if your hand rested on them for a moment before the pinch, and pinches shorter than 0.07 s are ignored. "Calibrate pinch" learns your hand's range.</p></div>
     <div><h3>How each control moves</h3><ul><li>Vertical faders (volume, tempo): up and down</li><li>Knobs (EQ, filter): also up and down</li><li>Crossfader: left and right</li><li>▶, CUE, SYNC, hot cues and loops: a short pinch</li><li>Jog, centre of the platter: pinch stops the track like a hand on vinyl, moving up and down scratches, letting go keeps playing</li><li>Jog, outer ring: while playing it briefly speeds up or slows down to line up beats; when stopped it moves through the track</li></ul></div>
-    <div><h3>Hot cues and loops</h3><p>Pinching an empty hot cue saves the current position, snapped to the nearest beat. Pinching a saved hot cue jumps to it and starts playing. Holding a pinch for a second deletes it. The loop buttons (1, 2, 4, 8 beats) lock a loop starting on the current beat. Pinch the same size again to release it, or another size to change the length. ½ and ×2 halve or double an active loop, anywhere from 1/32 of a beat to 32 beats (hold to repeat). Loops need the track's BPM to be known.</p></div>
+    <div><h3>Hot cues and loops</h3><p>Pinching an empty hot cue saves the current position, snapped to the nearest beat. Pinching a saved hot cue jumps to it and starts playing. Holding a pinch for a second deletes it. The loop buttons (1, 2, 4, 8 beats) lock a loop starting on the current beat. Pinch the same size again to release it, or another size to change the length. The wide button under them shows the loop length: a short pinch turns the loop on or off at that length, and pinching while moving your hand up or down doubles or halves it (1/32 of a beat to 32 beats), live if a loop is running. Loops need the track's BPM to be known.</p></div>
     <div><h3>Pad FX and auto mix</h3><p>The small FX button next to the hot cues switches the pads to ECHO, REVERB, FLANGER and ROLL. An effect runs while you hold the pinch; move your hand up or down to change the amount (for ROLL, the loop length). Echo and reverb tails ring out after you let go, and ROLL resumes where the track would have been. AUTO MIX in the mixer syncs the next deck, starts it from its cue on the next bar, crossfades over the chosen number of bars, hands the bass over gradually in the middle, and glides the crossfader back to the centre at the end. Press it again, or grab the crossfader, to stop.</p></div>
     <div><h3>KEY LOCK</h3><p>When it's on, changing the tempo doesn't change the pitch, so vocals don't turn into chipmunks. Big tempo changes add a slight chorus colour and about 25 ms of latency.</p></div>
     <div><h3>CUE, Auto Cue and browser</h3><p>When the deck sits on its cue point, holding CUE plays from it and releasing jumps back. Pressing ▶ while holding, or dragging the pinch from CUE onto ▶ and letting go there, keeps it playing. When the deck is stopped elsewhere, CUE sets a new cue point there. Auto Cue puts every new track on its first sound. At the top of the mixer, ▲▼ step through the library (hold to scroll fast) and LOAD A / LOAD B load the selected track. A quick double pinch on a control resets it to its default.</p></div>
     <div><h3>Headphones (CUE)</h3><p>If the AirPods are missing from the list, click "Find outputs" once (Chrome only lists them after the microphone is allowed). Pick your AirPods under "Headphones" and the computer speakers or wired output under "Speakers / mix". The CUE buttons in the mixer send a channel to the headphones before its volume fader, so you can prepare the next track without the room hearing it. The CUE↔MIX slider sets how much of the mix you also hear in the headphones. Without AirPods, Split Cue plays the cue in the left ear and the mix in the right.</p></div>
     <div><h3>SYNC</h3><p>SYNC on one deck locks it to the other: its tempo follows the other deck's BPM and the beats are phase-aligned. Moving the tempo fader by hand turns SYNC off. The four dots next to the BPM show which beat of the bar you're on.</p></div>
+    <div><h3>Play area</h3><p>"Play area" lets you drag the four corners of your table (or any surface) on the camera picture. The controller is then stretched over exactly that area and the picture is straightened to match, so the controls sit on the table. Every fraction of a second the camera picture is compared with the one taken when you saved: if the camera is bumped, the area moves with it. Big moves or a rotated camera need re-marking.</p></div>
     <div><h3>Desk View</h3><p>On a Mac using an iPhone as a webcam (Continuity Camera) or a 12MP Center Stage camera, open Desk View, click "Desk View" here and pick its window. The picture becomes a top-down view of the desk and mirroring turns off automatically.</p></div>
   </section>
 </div>
@@ -245,6 +261,7 @@ function impulse(c, secs) {
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
   return b;
 }
+const fmtBeats = b => (b < 1 ? '1/' + Math.round(1 / b) : b) + (b === 1 ? ' BEAT' : ' BEATS');
 const FXN = ['ECHO', 'REVERB', 'FLANGER', 'ROLL'], FXCOL = ['#7cff6b', '#b98cff', '#ffd23f', '#ff6b6b'];
 /* Headphones: per-channel CUE (post-EQ, pre-fader) → cue bus; cue/master blend → a MediaStream played by an <audio> element
    whose output device is chosen separately (e.g. AirPods). "Split" mode: left ear = cue, right ear = master, on the main output. */
@@ -307,7 +324,7 @@ class Deck {
     this.name = name; this.color = color;
     this.buffer = null; this.src = null; this.playing = false; this.loop = true;
     this.pos = 0; this.cue = 0; this.t0 = 0; this.rate = 1; this.title = '—';
-    this.bpm = null; this.b0 = 0; this.sync = false; this.range = 0.08; this.analyzing = false;
+    this.bpm = null; this.b0 = 0; this.sync = false; this.range = 0.08; this.analyzing = false; this.loopSize = 4;
     this.cues = [null, null, null, null]; this.lp = null; this.lpBeats = 0;
   }
   wire() {
@@ -771,9 +788,17 @@ function deckControls(k, mirrorX) {
   } });
   add({ id: k + 'vol', type: 'vfader', x: mx, y1: 0.635, y2: 0.81, nolabel: true, hw: 0.026, label: 'VOL ' + k, min: 0, max: 1, def: 0.85, set: v => d.setVol(v), fmt: v => Math.round(v * 100) + '%' });
   [1, 2, 4, 8].forEach((n, i) =>
-    add({ id: k + 'lp' + n, type: 'pad', x: row([0.075, 0.13, 0.185, 0.24])[i], y: 0.25, pw: 0.024, ph: 0.03, label: String(n), lp: n, press: () => d.loopBeats(n) }));
-  add({ id: k + 'lpH', type: 'pad', x: row([0.085, 0.23])[0], y: 0.318, pw: 0.022, ph: 0.019, label: '½', plain: true, color: d.color, repeat: true, press: () => d.loopResize(0.5) });
-  add({ id: k + 'lpD', type: 'pad', x: row([0.085, 0.23])[1], y: 0.318, pw: 0.022, ph: 0.019, label: '×2', plain: true, color: d.color, repeat: true, press: () => d.loopResize(2) });
+    add({ id: k + 'lp' + n, type: 'pad', x: row([0.075, 0.13, 0.185, 0.24])[i], y: 0.25, pw: 0.024, ph: 0.03, label: String(n), lp: n, press: () => { d.loopSize = n; d.loopBeats(n); } }));
+  // one loop-length button: short pinch = loop on/off at the shown length; pinch and move up/down = double/halve (1/32 … 32 beats)
+  add({ id: k + 'lpS', type: 'pad', x: X(0.157), y: 0.318, pw: 0.075, ph: 0.021, label: 'LOOP', lpsize: true,
+    press: gr => { gr.step = 0; gr.moved = false; },
+    drag: (px, py, gr) => {
+      const st = Math.round((gr.sy - py) / (H * 0.05)); if (st === gr.step) return;
+      const f = Math.pow(2, st - gr.step); gr.step = st; gr.moved = true;
+      d.loopSize = Math.max(1 / 32, Math.min(32, d.loopSize * f));
+      if (d.lp && d.lpBeats !== d.loopSize) d.loopResize(d.loopSize / d.lpBeats);
+    },
+    release: gr => { if (gr && !gr.moved) { if (d.lp) d.exitLoop(); else { d.loopBeats(d.loopSize); } } } });
   add({ id: k + 'sync', type: 'button', x: X(0.31), y: 0.25, r: 0.046, label: 'SYNC', press: () => { d.sync = !d.sync; if (d.sync) { other(d).sync = false; updateSync(); alignPhase(d); } } });
   const jc = { id: k + 'jog', type: 'jog', x: X(0.165), y: 0.495, r: 0.135, label: 'JOG ' + k, fmt: () => d.scr ? 'SCRATCH' : d.jog && d.jog.playing ? 'NUDGE' : 'SCRUB' };
   jc.start = (px, py) => { if (Math.hypot(px - jc.x * W, py - jc.y * H) < jc.r * H * 0.7) d.scratchStart(); else d.jogStart(); };
@@ -866,11 +891,51 @@ function grabFrame() {
   sx.save(); sx.translate(sw / 2, sh / 2); sx.rotate(rot * Math.PI / 180); sx.drawImage(video, -vw / 2, -vh / 2); sx.restore();
   return (frameSrc = { el: sc, w: sw, h: sh });
 }
+/* ---------- play area: four corners of the table → the whole controller ---------- */
+let area = null, areaOff = [0, 0], areaH = null, areaRef = null, areaCand = null;
+function solveH(src, dst) {                       // 4 point pairs → 3×3 homography (h33 = 1)
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) { const [x, y] = src[i], [u, v] = dst[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
+  for (let c = 0; c < 8; c++) {
+    let pv = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[pv][c])) pv = r;
+    [A[c], A[pv]] = [A[pv], A[c]]; [b[c], b[pv]] = [b[pv], b[c]];
+    for (let r = 0; r < 8; r++) { if (r === c) continue; const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+  }
+  return [...b.map((v, i) => v / A[i][i]), 1];
+}
+const applyH = (m, x, y) => { const w = m[6] * x + m[7] * y + m[8]; return [(m[0] * x + m[1] * y + m[2]) / w, (m[3] * x + m[4] * y + m[5]) / w]; };
+const areaQuad = () => area.q.map(([x, y]) => [x + areaOff[0], y + areaOff[1]]);
+function updateAreaH() { areaH = area ? solveH(areaQuad(), [[0, 0], [1, 0], [1, 1], [0, 1]]) : null; }
+function loadArea() {
+  setTimeout(() => $('areaBtn') && $('areaBtn').classList.toggle('on', !!area));
+  let m = {}; try { m = JSON.parse(localStorage.getItem('djcam-area') || '{}'); } catch (e) {}
+  area = m[srcKey] ? { q: m[srcKey] } : null; areaOff = [0, 0]; areaRef = null; areaCand = null; updateAreaH();
+}
+function saveArea() {
+  let m = {}; try { m = JSON.parse(localStorage.getItem('djcam-area') || '{}'); } catch (e) {}
+  if (area) m[srcKey] = area.q; else delete m[srcKey];
+  try { localStorage.setItem('djcam-area', JSON.stringify(m)); } catch (e) {}
+}
+function drawTri(ctx, img, s, d) {                // affine-map one source triangle onto one canvas triangle
+  const s00 = s[1][0] - s[0][0], s01 = s[2][0] - s[0][0], s10 = s[1][1] - s[0][1], s11 = s[2][1] - s[0][1], det = s00 * s11 - s01 * s10; if (!det) return;
+  const d00 = d[1][0] - d[0][0], d01 = d[2][0] - d[0][0], d10 = d[1][1] - d[0][1], d11 = d[2][1] - d[0][1];
+  const a = (d00 * s11 - d01 * s10) / det, c = (d01 * s00 - d00 * s01) / det, b = (d10 * s11 - d11 * s10) / det, dd = (d11 * s00 - d10 * s01) / det;
+  const e = d[0][0] - a * s[0][0] - c * s[0][1], f = d[0][1] - b * s[0][0] - dd * s[0][1];
+  const cx = (d[0][0] + d[1][0] + d[2][0]) / 3, cy = (d[0][1] + d[1][1] + d[2][1]) / 3;
+  ctx.save(); ctx.beginPath(); d.forEach(([x, y], i) => { const X = cx + (x - cx) * 1.01, Y = cy + (y - cy) * 1.01; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); ctx.clip();
+  ctx.setTransform(a, b, c, dd, e, f); ctx.drawImage(img, 0, 0); ctx.restore();
+}
 function drawFrame(ctx, f) {
+  if (areaH) {                                    // straighten the table so it fills the controller
+    const q = areaQuad().map(([x, y]) => [x * f.w, y * f.h]), D = [[0, 0], [W, 0], [W, H], [0, H]];
+    drawTri(ctx, f.el, [q[0], q[1], q[2]], [D[0], D[1], D[2]]); drawTri(ctx, f.el, [q[0], q[2], q[3]], [D[0], D[2], D[3]]);
+    return;
+  }
   const s = Math.max(W / f.w, H / f.h), dw = f.w * s, dh = f.h * s;
   ctx.save(); if (mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); } ctx.drawImage(f.el, (W - dw) / 2, (H - dh) / 2, dw, dh); ctx.restore();
 }
 function toCanvas(lm) {
+  if (areaH) { const [u, v] = applyH(areaH, lm.x, lm.y); return [u * W, v * H]; }
   const vw = frameSrc.w, vh = frameSrc.h;
   const s = Math.max(W / vw, H / vh), ox = (vw * s - W) / 2, oy = (vh * s - H) / 2;
   const x = lm.x * vw * s - ox;
@@ -1044,12 +1109,12 @@ function drawControl(c, hot) {
     const flash = now - (c.flash || 0) < 140;
     const fxMode = c.hc !== undefined && d.padMode === 'fx', isHc = c.hc !== undefined && !fxMode;
     const held = fxMode && [...grabs.values()].some(gr => gr.c === c && gr.fx != null);
-    const set = isHc && d.cues[c.hc] != null, on = c.automix ? !!am : c.mode ? d.padMode === 'fx' : c.plain ? false : c.pfl ? d.pfl : c.key ? d.keylock : fxMode ? held : !isHc && d.lpBeats === c.lp;
+    const set = isHc && d.cues[c.hc] != null, on = c.lpsize ? !!d.lp : c.automix ? !!am : c.mode ? d.padMode === 'fx' : c.plain ? false : c.pfl ? d.pfl : c.key ? d.keylock : fxMode ? held : !isHc && d.lpBeats === c.lp;
     const dis = !isHc && !fxMode && !c.key && !c.plain && !c.pfl && !c.mode && !d.bpm, col = fxMode ? FXCOL[c.hc] : isHc ? CUECOL[c.hc] : c.color;
     g.fillStyle = flash ? '#fff' : set || on ? col : hot ? '#2a2410' : '#151824';
     g.beginPath(); g.roundRect(x - w, y - hh, w * 2, hh * 2, 8 * DPR); g.fill();
     g.lineWidth = lw * (c.small ? 0.6 : 0.8); g.strokeStyle = hot ? '#ffd23f' : dis ? '#ffffff22' : col + (set || on ? '' : c.small ? '66' : '99'); g.stroke();
-    label(fxMode ? FXN[c.hc] : c.mode ? (d.padMode === 'fx' ? 'CUES' : 'FX') : c.label, x, y + DPR, H * (fxMode ? 0.016 : c.key || c.pfl || c.mode || (c.plain && c.label.length > 1) ? 0.019 : c.small ? 0.024 : 0.028), set || on || flash ? '#07080d' : dis ? '#ffffff44' : '#fff', 'center', 800);
+    label(c.lpsize ? fmtBeats(d.lp ? d.lpBeats : d.loopSize) + (d.lp ? ' · LOOP ON' : ' · LOOP') + '  ↕' : fxMode ? FXN[c.hc] : c.mode ? (d.padMode === 'fx' ? 'CUES' : 'FX') : c.label, x, y + DPR, H * (c.lpsize ? 0.019 : fxMode ? 0.016 : c.key || c.pfl || c.mode || (c.plain && c.label.length > 1) ? 0.019 : c.small ? 0.024 : 0.028), set || on || flash ? '#07080d' : dis ? '#ffffff44' : '#fff', 'center', 800);
     for (const gr of grabs.values()) if (gr.c === c && set && !gr.fired) {
       const f = Math.min(1, (now - gr.t) / 900); if (f < 0.15) continue;
       g.strokeStyle = '#ff4d4d'; g.lineWidth = lw; g.beginPath(); g.moveTo(x - w, y + hh + 5 * DPR); g.lineTo(x - w + 2 * w * f, y + hh + 5 * DPR); g.stroke();
@@ -1086,6 +1151,39 @@ function drawHands() {
     }
   }
 }
+const gC = document.createElement('canvas'), gX = gC.getContext('2d', { willReadFrequently: true });
+function grayFrame() {
+  const f = frameSrc; if (!f.w || video.readyState < 2) return null;
+  const gw = 160, gh = Math.max(40, Math.round(160 * f.h / f.w)); gC.width = gw; gC.height = gh;
+  gX.drawImage(f.el, 0, 0, gw, gh); const d = gX.getImageData(0, 0, gw, gh).data, g = new Float32Array(gw * gh);
+  for (let i = 0; i < gw * gh; i++) g[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+  return { g, gw, gh };
+}
+function bestShift(ref, cur) {                    // global translation between two small grey frames (SAD search, ±12 px of 160)
+  if (ref.gw !== cur.gw || ref.gh !== cur.gh) return null;
+  const { gw, gh } = ref, Rr = 12; let bx = 0, by = 0, bs = Infinity, zero = 1;
+  for (let dy = -Rr; dy <= Rr; dy++) for (let dx = -Rr; dx <= Rr; dx++) {
+    let s = 0, n = 0;
+    for (let y = Rr; y < gh - Rr; y += 2) for (let x = Rr; x < gw - Rr; x += 2) { s += Math.abs(ref.g[y * gw + x] - cur.g[(y + dy) * gw + x + dx]); n++; }
+    s /= n; if (!dx && !dy) zero = s; if (s < bs) { bs = s; bx = dx; by = dy; }
+  }
+  return { dx: bx / gw, dy: by / gh, px: Math.max(Math.abs(bx), Math.abs(by)), edge: Math.abs(bx) === Rr || Math.abs(by) === Rr, gain: zero ? bs / zero : 1 };
+}
+setInterval(() => {
+  if (!area || $('areaEd') && !$('areaEd').hidden) return;
+  const cur = grayFrame(); if (!cur) return;
+  if (!areaRef) { areaRef = cur; return; }
+  const r = bestShift(areaRef, cur); if (!r) { areaRef = cur; return; }
+  const moved = r.px >= 2 && r.gain < 0.8, back = r.px < 1;
+  if (back && (areaOff[0] || areaOff[1])) { areaOff = [0, 0]; updateAreaH(); setStatus('Camera back in place'); return; }
+  if (!moved) { areaCand = null; return; }
+  const key = r.dx.toFixed(3) + ',' + r.dy.toFixed(3);
+  if (areaCand !== key) { areaCand = key; return; }          // same shift twice in a row: real camera movement, not a hand
+  if (areaOff[0] !== r.dx || areaOff[1] !== r.dy) {
+    areaOff = [r.dx, r.dy]; updateAreaH();
+    setStatus(r.edge ? 'The camera moved a lot: the play area followed as far as it can. Re-mark it with "Play area" if the controls feel off.' : 'Camera moved: the play area followed it');
+  }
+}, 700);
 let viewMode = 'full', stallT = -1, stallAt = 0, stallWarn = 0, link = '', lastStats = null;
 setInterval(async () => {          // what actually arrives from the phone: fps, resolution, packet loss
   if (!phoneCall || !phoneCall.peerConnection || srcKey !== 'phone') { link = ''; lastStats = null; return; }
@@ -1145,7 +1243,7 @@ function drawMixerLabels() {
   label('PHONES', 0.5 * W, 0.655 * H, s * 0.85, m, 'center', 700);
   if (am) { const f = am.started ? Math.min(1, (ac.currentTime - am.t0) / am.dur) : 0; g.fillStyle = '#7cff6b'; g.fillRect(0.468 * W, 0.822 * H, 0.064 * W * f, 3 * DPR); label(am.started ? `${am.from.name} → ${am.to.name}` : 'next bar…', 0.5 * W, 0.845 * H, s * 0.8, '#7cff6b', 'center', 700); }
   for (const [x, k] of [[0.157, 'A'], [0.843, 'B']]) { label('LOOP', x * W, 0.205 * H, s * 0.9, m, 'center', 700);
-    const lb = decks[k].lpBeats; label(lb ? (lb < 1 ? '1/' + Math.round(1 / lb) : lb) + (lb === 1 ? ' BEAT' : ' BEATS') : 'no loop', x * W, 0.318 * H, s, lb ? '#7cff6b' : m, 'center', 700); label(decks[k].padMode === 'fx' ? 'PAD FX · hold, move up/down for amount' : 'HOT CUE', (k === 'A' ? 0.2 : 0.8) * W, 0.837 * H, s * 0.9, m, 'center', 700); }
+ label(decks[k].padMode === 'fx' ? 'PAD FX · hold, move up/down for amount' : 'HOT CUE', (k === 'A' ? 0.2 : 0.8) * W, 0.837 * H, s * 0.9, m, 'center', 700); }
 }
 const wf = document.getElementById('wf'), wg = wf.getContext('2d');
 function drawStrip() {
@@ -1213,6 +1311,7 @@ function frame() {
   const hot = calibRun ? new Set() : hoverSet();
   for (const c of controls) drawControl(c, hot.has(c));
   if (calibRun) drawCalib();
+  if (!$('areaEd').hidden) drawAreaEditor();
   if (!$('setup').hidden && video.readyState >= 2) {
     const pc = $('sPrev'); pc.hidden = false;
     const pw = Math.round(pc.clientWidth * DPR), ph = Math.round(pc.clientHeight * DPR);
@@ -1247,7 +1346,7 @@ async function openCamera(deviceId) {
   await listCams(true);
   const track = video.srcObject.getVideoTracks()[0], lab = track?.label || '';
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('djcam-rot') || '{}'); } catch (e) {}
-  srcKey = lab; closePhone();
+  srcKey = lab; closePhone(); loadArea();
   camNote('✓ Camera: ' + (lab || 'connected'));
   setMirror(mirrorFor(lab, !/iphone|camo/i.test(lab)));   // laptop camera: mirror; phone cameras: no mirror (remembered per camera once changed)
   setRot(lab in saved ? saved[lab] : /iphone/i.test(lab) ? 90 : 0, false);
@@ -1266,7 +1365,7 @@ navigator.mediaDevices?.addEventListener?.('devicechange', () => listCams());
 $('camref').addEventListener('click', () => listCams().catch(() => {}));
 $('cam').addEventListener('change', e => openCamera(e.target.value).catch(err => setStatus('Could not open that camera (' + err.name + ')')));
 $('desk').addEventListener('click', async () => {
-  try { await useStream(await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false }), true); camNote('✓ Desk View window'); closePhone(); srcKey = 'desk'; setMirror(mirrorFor('desk', false)); setStatus('Video source: shared window (Desk View)'); }
+  try { await useStream(await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false }), true); camNote('✓ Desk View window'); closePhone(); srcKey = 'desk'; loadArea(); setMirror(mirrorFor('desk', false)); setStatus('Video source: shared window (Desk View)'); }
   catch (e) { setStatus('Sharing was cancelled or blocked (' + e.name + '). On a Mac, allow Screen Recording for Chrome in Privacy settings.'); }
 });
 $('mirror').addEventListener('click', () => setMirror(!mirror, true));
@@ -1277,6 +1376,52 @@ function setRot(r, remember) {
     try { const m = JSON.parse(localStorage.getItem('djcam-rot') || '{}'); m[lab] = r; localStorage.setItem('djcam-rot', JSON.stringify(m)); } catch (e) {}
   }
 }
+/* play-area editor: corners are dragged on the picture as you see it (mirror applied) and stored in camera coordinates */
+let aeH = null, aeDrag = -1, aeRect = null;
+const AE_LBL = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
+function aeToDisp([x, y]) { return [mirror ? 1 - x : x, y]; }
+function openAreaEditor() {
+  if (!video.srcObject) { setStatus('Connect a camera first'); return; }
+  const q = area ? areaQuad() : [[0.08, 0.1], [0.92, 0.1], [0.92, 0.9], [0.08, 0.9]].map(([x, y]) => [mirror ? 1 - x : x, y]);
+  aeH = q.map(aeToDisp);   // display-normalised; index = role TL, TR, BR, BL as the user sees it
+  $('areaEd').hidden = false;
+}
+function drawAreaEditor() {
+  const c = $('aeC'), cw = Math.round(c.clientWidth * DPR), ch = Math.round(c.clientHeight * DPR);
+  if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+  const x = c.getContext('2d'), f = frameSrc.w ? frameSrc : grabFrame(); if (!f.w) return;
+  if (!landmarker) grabFrame();
+  const s = Math.min(cw / f.w, ch / f.h), iw = f.w * s, ih = f.h * s, ix = (cw - iw) / 2, iy = (ch - ih) / 2; aeRect = { ix, iy, iw, ih };
+  x.clearRect(0, 0, cw, ch); x.save(); if (mirror) { x.translate(cw, 0); x.scale(-1, 1); } x.drawImage(f.el, mirror ? cw - ix - iw : ix, iy, iw, ih); x.restore();
+  const P = aeH.map(([u, v]) => [ix + u * iw, iy + v * ih]);
+  x.fillStyle = 'rgba(33,212,253,.12)'; x.strokeStyle = '#21d4fd'; x.lineWidth = 3 * DPR;
+  x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); x.stroke();
+  P.forEach(([a, b], i) => {
+    x.fillStyle = i === aeDrag ? '#ffd23f' : '#fff'; x.beginPath(); x.arc(a, b, 14 * DPR, 0, 7); x.fill();
+    x.fillStyle = '#07080d'; x.font = `700 ${12 * DPR}px Heebo, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(i + 1), a, b);
+    x.fillStyle = '#fff'; x.textBaseline = i < 2 ? 'bottom' : 'top'; x.fillText(AE_LBL[i], a, b + (i < 2 ? -20 : 20) * DPR);
+  });
+}
+const aePos = e => { const r = $('aeC').getBoundingClientRect(); return [(e.clientX - r.left) * DPR, (e.clientY - r.top) * DPR]; };
+$('aeC').addEventListener('pointerdown', e => {
+  if (!aeRect) return; const [px, py] = aePos(e); let best = -1, bd = 60 * DPR;
+  aeH.forEach(([u, v], i) => { const dd = Math.hypot(aeRect.ix + u * aeRect.iw - px, aeRect.iy + v * aeRect.ih - py); if (dd < bd) { bd = dd; best = i; } });
+  aeDrag = best; if (best >= 0) $('aeC').setPointerCapture(e.pointerId);
+});
+$('aeC').addEventListener('pointermove', e => {
+  if (aeDrag < 0 || !aeRect) return; const [px, py] = aePos(e);
+  aeH[aeDrag] = [Math.max(0, Math.min(1, (px - aeRect.ix) / aeRect.iw)), Math.max(0, Math.min(1, (py - aeRect.iy) / aeRect.ih))];
+});
+$('aeC').addEventListener('pointerup', () => { aeDrag = -1; });
+$('aeSave').addEventListener('click', () => {
+  area = { q: aeH.map(aeToDisp) }; areaOff = [0, 0]; areaCand = null; updateAreaH(); saveArea();
+  areaRef = grayFrame(); $('areaEd').hidden = true; $('areaBtn').classList.add('on');
+  setStatus('Play area saved: the controller now covers the area you marked'); camNote('✓ Play area set · the controller covers the marked area');
+});
+$('aeFull').addEventListener('click', () => { area = null; updateAreaH(); saveArea(); $('areaEd').hidden = true; $('areaBtn').classList.remove('on'); setStatus('Play area cleared: the whole picture is used'); });
+$('aeCancel').addEventListener('click', () => { $('areaEd').hidden = true; });
+$('areaBtn').addEventListener('click', openAreaEditor);
+$('sArea').addEventListener('click', openAreaEditor);
 $('rot').addEventListener('click', () => setRot((rot + 90) % 360, true));
 
 /* ---------- phone as camera (WebRTC via PeerJS; video goes directly over the local network) ---------- */
@@ -1296,7 +1441,7 @@ async function startPeer() {
     call.answer();
     call.on('stream', async s => {
       if (phoneCall && phoneCall !== call) closePhone();
-      phoneCall = call; srcKey = 'phone';
+      phoneCall = call; srcKey = 'phone'; loadArea();
       await useStream(s, false); setMirror(mirrorFor('phone', false));
       let saved = {}; try { saved = JSON.parse(localStorage.getItem('djcam-rot') || '{}'); } catch (e) {}
       setRot('phone' in saved ? saved.phone : 180, false);   // phone via QR starts upside-down-corrected
