@@ -234,7 +234,7 @@ tr.sel td{background:#ffd23f1f}tr.sel td.t{color:var(--hot);font-weight:600}
   <section class="help">
     <div><h3>Pinch = grab</h3><p>Touch your thumb to your index finger over a control. While the pinch is held, the control is locked to your hand and follows it. Open your fingers to let go. Buttons only fire if your hand rested on them for a moment before the pinch, and pinches shorter than 0.07 s are ignored. "Calibrate pinch" learns your hand's range.</p></div>
     <div><h3>How each control moves</h3><ul><li>Vertical faders (volume, tempo): up and down</li><li>Knobs (EQ, filter): also up and down</li><li>Crossfader: left and right</li><li>▶, CUE, SYNC, hot cues and loops: a short pinch</li><li>Jog, centre of the platter: pinch stops the track like a hand on vinyl, moving up and down scratches, letting go keeps playing</li><li>Jog, outer ring: while playing it briefly speeds up or slows down to line up beats; when stopped it moves through the track</li></ul></div>
-    <div><h3>Hot cues and loops</h3><p>Pinching an empty hot cue saves the current position, snapped to the nearest beat. Pinching a saved hot cue jumps to it and starts playing. Holding a pinch for a second deletes it. The loop buttons (1, 2, 4, 8 beats) lock a loop starting on the current beat. Pinch the same size again to release it, or another size to change the length. The wide button under them shows the loop length: a short pinch turns the loop on or off at that length, and pinching while moving your hand up or down doubles or halves it (1/32 of a beat to 32 beats), live if a loop is running. Loops need the track's BPM to be known.</p></div>
+    <div><h3>Hot cues and loops</h3><p>Pinching an empty hot cue saves the current position, snapped to the nearest beat. Pinching a saved hot cue jumps to it and starts playing. Holding a pinch for a second deletes it. The loop buttons (1, 2, 4, 8 beats) lock a loop starting on the current beat. Pinch the same size again to release it, or another size to change the length. The wide button under them doubles all four numbers with each tap (1 2 4 8 → 2 4 8 16 … up to 32, then back to 1/32 … 1/4); pinching it while moving your hand up or down doubles or halves them without wrapping. Loops need the track's BPM to be known.</p></div>
     <div><h3>Pad FX and auto mix</h3><p>The small FX button next to the hot cues switches the pads to ECHO, REVERB, FLANGER and ROLL. An effect runs while you hold the pinch; move your hand up or down to change the amount (for ROLL, the loop length). Echo and reverb tails ring out after you let go, and ROLL resumes where the track would have been. AUTO MIX in the mixer syncs the next deck, starts it from its cue on the next bar, crossfades over the chosen number of bars, hands the bass over gradually in the middle, and glides the crossfader back to the centre at the end. Press it again, or grab the crossfader, to stop.</p></div>
     <div><h3>KEY LOCK</h3><p>When it's on, changing the tempo doesn't change the pitch, so vocals don't turn into chipmunks. Big tempo changes add a slight chorus colour and about 25 ms of latency.</p></div>
     <div><h3>CUE, Auto Cue and browser</h3><p>When the deck sits on its cue point, holding CUE plays from it and releasing jumps back. Pressing ▶ while holding, or dragging the pinch from CUE onto ▶ and letting go there, keeps it playing. When the deck is stopped elsewhere, CUE sets a new cue point there. Auto Cue puts every new track on its first sound. At the top of the mixer, ▲▼ step through the library (hold to scroll fast) and LOAD A / LOAD B load the selected track. A quick double pinch on a control resets it to its default.</p></div>
@@ -261,6 +261,7 @@ function impulse(c, secs) {
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
   return b;
 }
+const shortBeats = b => b < 1 ? '1/' + Math.round(1 / b) : String(b);
 const fmtBeats = b => (b < 1 ? '1/' + Math.round(1 / b) : b) + (b === 1 ? ' BEAT' : ' BEATS');
 const FXN = ['ECHO', 'REVERB', 'FLANGER', 'ROLL'], FXCOL = ['#7cff6b', '#b98cff', '#ffd23f', '#ff6b6b'];
 /* Headphones: per-channel CUE (post-EQ, pre-fader) → cue bus; cue/master blend → a MediaStream played by an <audio> element
@@ -324,7 +325,7 @@ class Deck {
     this.name = name; this.color = color;
     this.buffer = null; this.src = null; this.playing = false; this.loop = true;
     this.pos = 0; this.cue = 0; this.t0 = 0; this.rate = 1; this.title = '—';
-    this.bpm = null; this.b0 = 0; this.sync = false; this.range = 0.08; this.analyzing = false; this.loopSize = 4;
+    this.bpm = null; this.b0 = 0; this.sync = false; this.range = 0.08; this.analyzing = false; this.loopSize = 4; this.loopBank = 1;
     this.cues = [null, null, null, null]; this.lp = null; this.lpBeats = 0;
   }
   wire() {
@@ -788,17 +789,16 @@ function deckControls(k, mirrorX) {
   } });
   add({ id: k + 'vol', type: 'vfader', x: mx, y1: 0.635, y2: 0.81, nolabel: true, hw: 0.026, label: 'VOL ' + k, min: 0, max: 1, def: 0.85, set: v => d.setVol(v), fmt: v => Math.round(v * 100) + '%' });
   [1, 2, 4, 8].forEach((n, i) =>
-    add({ id: k + 'lp' + n, type: 'pad', x: row([0.075, 0.13, 0.185, 0.24])[i], y: 0.25, pw: 0.024, ph: 0.03, label: String(n), lp: n, press: () => { d.loopSize = n; d.loopBeats(n); } }));
-  // one loop-length button: short pinch = loop on/off at the shown length; pinch and move up/down = double/halve (1/32 … 32 beats)
+    add({ id: k + 'lp' + n, type: 'pad', x: row([0.075, 0.13, 0.185, 0.24])[i], y: 0.25, pw: 0.024, ph: 0.03, label: String(n), lpBase: n,
+      press: () => { const v = n * d.loopBank; d.loopSize = v; d.loopBeats(v); } }));
+  // bank button: a tap doubles every loop pad (1 2 4 8 → 2 4 8 16 → … → 4 8 16 32 → 1/32 … 1/4 → …); pinch and move up/down = ×2 / ½
   add({ id: k + 'lpS', type: 'pad', x: X(0.157), y: 0.318, pw: 0.075, ph: 0.021, label: 'LOOP', lpsize: true,
     press: gr => { gr.step = 0; gr.moved = false; },
     drag: (px, py, gr) => {
       const st = Math.round((gr.sy - py) / (H * 0.05)); if (st === gr.step) return;
-      const f = Math.pow(2, st - gr.step); gr.step = st; gr.moved = true;
-      d.loopSize = Math.max(1 / 32, Math.min(32, d.loopSize * f));
-      if (d.lp && d.lpBeats !== d.loopSize) d.loopResize(d.loopSize / d.lpBeats);
+      d.loopBank = Math.max(1 / 32, Math.min(4, d.loopBank * Math.pow(2, st - gr.step))); gr.step = st; gr.moved = true;
     },
-    release: gr => { if (gr && !gr.moved) { if (d.lp) d.exitLoop(); else { d.loopBeats(d.loopSize); } } } });
+    release: gr => { if (gr && !gr.moved) d.loopBank = d.loopBank >= 4 ? 1 / 32 : d.loopBank * 2; } });
   add({ id: k + 'sync', type: 'button', x: X(0.31), y: 0.25, r: 0.046, label: 'SYNC', press: () => { d.sync = !d.sync; if (d.sync) { other(d).sync = false; updateSync(); alignPhase(d); } } });
   const jc = { id: k + 'jog', type: 'jog', x: X(0.165), y: 0.495, r: 0.135, label: 'JOG ' + k, fmt: () => d.scr ? 'SCRATCH' : d.jog && d.jog.playing ? 'NUDGE' : 'SCRUB' };
   jc.start = (px, py) => { if (Math.hypot(px - jc.x * W, py - jc.y * H) < jc.r * H * 0.7) d.scratchStart(); else d.jogStart(); };
@@ -1109,12 +1109,12 @@ function drawControl(c, hot) {
     const flash = now - (c.flash || 0) < 140;
     const fxMode = c.hc !== undefined && d.padMode === 'fx', isHc = c.hc !== undefined && !fxMode;
     const held = fxMode && [...grabs.values()].some(gr => gr.c === c && gr.fx != null);
-    const set = isHc && d.cues[c.hc] != null, on = c.lpsize ? !!d.lp : c.automix ? !!am : c.mode ? d.padMode === 'fx' : c.plain ? false : c.pfl ? d.pfl : c.key ? d.keylock : fxMode ? held : !isHc && d.lpBeats === c.lp;
+    const set = isHc && d.cues[c.hc] != null, on = c.lpsize ? false : c.lpBase ? d.lpBeats === c.lpBase * d.loopBank : c.automix ? !!am : c.mode ? d.padMode === 'fx' : c.plain ? false : c.pfl ? d.pfl : c.key ? d.keylock : fxMode ? held : !isHc && d.lpBeats === c.lp;
     const dis = !isHc && !fxMode && !c.key && !c.plain && !c.pfl && !c.mode && !d.bpm, col = fxMode ? FXCOL[c.hc] : isHc ? CUECOL[c.hc] : c.color;
     g.fillStyle = flash ? '#fff' : set || on ? col : hot ? '#2a2410' : '#151824';
     g.beginPath(); g.roundRect(x - w, y - hh, w * 2, hh * 2, 8 * DPR); g.fill();
     g.lineWidth = lw * (c.small ? 0.6 : 0.8); g.strokeStyle = hot ? '#ffd23f' : dis ? '#ffffff22' : col + (set || on ? '' : c.small ? '66' : '99'); g.stroke();
-    label(c.lpsize ? fmtBeats(d.lp ? d.lpBeats : d.loopSize) + (d.lp ? ' · LOOP ON' : ' · LOOP') + '  ↕' : fxMode ? FXN[c.hc] : c.mode ? (d.padMode === 'fx' ? 'CUES' : 'FX') : c.label, x, y + DPR, H * (c.lpsize ? 0.019 : fxMode ? 0.016 : c.key || c.pfl || c.mode || (c.plain && c.label.length > 1) ? 0.019 : c.small ? 0.024 : 0.028), set || on || flash ? '#07080d' : dis ? '#ffffff44' : '#fff', 'center', 800);
+    label(c.lpsize ? 'TAP ×2  ·  ' + shortBeats(d.loopBank) + '–' + shortBeats(8 * d.loopBank) + ' BEATS' : c.lpBase ? shortBeats(c.lpBase * d.loopBank) : fxMode ? FXN[c.hc] : c.mode ? (d.padMode === 'fx' ? 'CUES' : 'FX') : c.label, x, y + DPR, H * (c.lpsize ? 0.018 : c.lpBase && c.lpBase * d.loopBank < 1 ? 0.022 : fxMode ? 0.016 : c.key || c.pfl || c.mode || (c.plain && c.label.length > 1) ? 0.019 : c.small ? 0.024 : 0.028), set || on || flash ? '#07080d' : dis ? '#ffffff44' : '#fff', 'center', 800);
     for (const gr of grabs.values()) if (gr.c === c && set && !gr.fired) {
       const f = Math.min(1, (now - gr.t) / 900); if (f < 0.15) continue;
       g.strokeStyle = '#ff4d4d'; g.lineWidth = lw; g.beginPath(); g.moveTo(x - w, y + hh + 5 * DPR); g.lineTo(x - w + 2 * w * f, y + hh + 5 * DPR); g.stroke();
