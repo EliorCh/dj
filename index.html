@@ -249,7 +249,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px!important;back
         <div class="tiles" id="sCamSlot"><button id="sCamAllow" class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span>This computer's camera</span></button><button id="sQR" class="tile"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Phone as camera (QR)</span></button></div>
         <p class="sstat off" id="sCam">No camera connected yet</p>
         <p class="sstat off" id="sHT">Hand tracking: loading…</p>
-        <div class="grp small"><button id="sCalBtn" disabled>Calibrate pinch</button><button id="sAreaBtn" disabled>Mark play area</button><button id="sAuto">Whole picture</button><button id="sArea" class="ghostlink">or drag corners</button></div>
+        <div class="grp small"><button id="sCalBtn" disabled>Calibrate pinch</button><button id="sAreaBtn" disabled>Mark play area</button><button id="sAuto">Automatic</button><button id="sArea" class="ghostlink">or drag corners</button></div>
         <p class="cap">Point the camera so both hands fit in the picture. Calibrate pinch if grabbing feels unreliable.</p>
         <canvas id="sPrev" hidden aria-label="Camera preview"></canvas>
       </section>
@@ -288,7 +288,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px!important;back
 <div id="areaEd" hidden>
   <div class="aebar">
     <p><b>Play area.</b> Drag the four corners onto the edges of your table, or wherever your hands will play. The controller is stretched over that area. If the camera moves later, the area follows it.</p>
-    <div class="grp"><button id="aeFull">Whole picture</button><button id="aeCancel">Cancel</button><button id="aeSave" class="go">Save</button></div>
+    <div class="grp"><button id="aeFull">Automatic</button><button id="aeCancel">Cancel</button><button id="aeSave" class="go">Save</button></div>
   </div>
   <canvas id="aeC" aria-label="Camera picture with four draggable corners"></canvas>
 </div>
@@ -382,7 +382,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px!important;back
     <div><h3>CUE, Auto Cue and browser</h3><p>When the deck sits on its cue point, holding CUE plays from it and releasing jumps back. Pressing ▶ while holding, or dragging the pinch from CUE onto ▶ and letting go there, keeps it playing. When the deck is stopped elsewhere, CUE sets a new cue point there. Auto Cue puts every new track on its first sound. At the top of the mixer, ▲▼ step through the library (hold to scroll fast) and LOAD A / LOAD B load the selected track. A quick double pinch on a control resets it to its default.</p></div>
     <div><h3>Headphones (CUE)</h3><p>If the AirPods are missing from the list, click "Find outputs" once (Chrome only lists them after the microphone is allowed). Pick your AirPods under "Headphones" and the computer speakers or wired output under "Speakers / mix". The CUE buttons in the mixer send a channel to the headphones before its volume fader, so you can prepare the next track without the room hearing it. The CUE↔MIX slider sets how much of the mix you also hear in the headphones. Without AirPods, Split Cue plays the cue in the left ear and the mix in the right.</p></div>
     <div><h3>SYNC</h3><p>SYNC on one deck locks it to the other: its tempo follows the other deck's BPM and the beats are phase-aligned. Moving the tempo fader by hand turns SYNC off. The four dots next to the BPM show which beat of the bar you're on.</p></div>
-    <div><h3>Play area</h3><p>By default the whole camera picture is used (Automatic). "Play area" lets you set it with both hands: pinch at two corners at once, pull both hands to the other two corners, let go, and confirm with a pinch on ✓. "Fine-tune corners" lets you drag the four corners on the camera picture instead. The controller is then stretched over exactly that area and the picture is straightened to match, so the controls sit on the table. Every fraction of a second the camera picture is compared with the one taken when you saved: if the camera is bumped, the area moves with it. Big moves or a rotated camera need re-marking.</p></div>
+    <div><h3>Play area</h3><p>By default the play area is automatic: the controller covers the middle of the camera picture, with a margin, so your hand stays in view even on the outermost buttons. "Play area" lets you set it with both hands: pinch at two corners at once, pull both hands to the other two corners, let go, and confirm with a pinch on ✓. "Fine-tune corners" lets you drag the four corners on the camera picture instead. The controller is then stretched over exactly that area and the picture is straightened to match, so the controls sit on the table. Every fraction of a second the camera picture is compared with the one taken when you saved: if the camera is bumped, the area moves with it. Big moves or a rotated camera need re-marking.</p></div>
     <div><h3>Desk View</h3><p>On a Mac using an iPhone as a webcam (Continuity Camera) or a 12MP Center Stage camera, open Desk View, click "Desk View" here and pick its window. The picture becomes a top-down view of the desk and mirroring turns off automatically.</p></div>
   </section>
 </div>
@@ -1347,7 +1347,7 @@ function acceptArea() {
 function useWholePicture() {
   if (areaCal) areaCal = null;
   area = null; updateAreaH(); saveArea(); hideRecal(); $('areaBtn').classList.remove('on');
-  setStatus('Automatic: the whole camera picture is used'); camNote('✓ Automatic play area (whole picture)');
+  setStatus('Automatic: the controller is fitted inside the camera picture so your hands reach every button'); camNote('✓ Automatic play area');
 }
 function drawAreaCal() {
   const c = areaCal;
@@ -1415,15 +1415,22 @@ function drawFrame(ctx, f) {
     drawTri(ctx, f.el, [q[0], q[1], q[2]], [D[0], D[1], D[2]]); drawTri(ctx, f.el, [q[0], q[2], q[3]], [D[0], D[2], D[3]]);
     return;
   }
-  const s = Math.max(W / f.w, H / f.h), dw = f.w * s, dh = f.h * s;
-  ctx.save(); if (mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); } ctx.drawImage(f.el, (W - dw) / 2, (H - dh) / 2, dw, dh); ctx.restore();
+  const m = autoFit(f.w, f.h);
+  ctx.save(); if (mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); } ctx.drawImage(f.el, m.left, m.top, m.dw, m.dh); ctx.restore();
+}
+/* Automatic play area: the controller covers only the inner part of the camera picture (AUTO_FIT of it), so the pinch
+   point reaches the outer buttons while the rest of the hand is still in the picture (a hand that is half out of the
+   frame is lost). The bottom margin is the widest, because the palm and wrist hang below the fingertips. */
+const AUTO_FIT = 0.8, AUTO_TOP = 0.3;            // 0.8 = 20% margin; 30% of it above, 70% below
+function autoFit(vw, vh) {
+  const s0 = Math.max(W / vw, H / vh), cw = W / (vw * s0), ch = H / (vh * s0);   // share of the picture a plain cover-fit shows
+  const s = s0 / AUTO_FIT, rw = cw * AUTO_FIT, rh = ch * AUTO_FIT, dw = vw * s, dh = vh * s;
+  return { dw, dh, left: -(1 - rw) / 2 * dw, top: -(1 - rh) * AUTO_TOP * dh };
 }
 function toCanvas(lm) {
   if (areaH) { const [u, v] = applyH(areaH, lm.x, lm.y); return [u * W, v * H]; }
-  const vw = frameSrc.w, vh = frameSrc.h;
-  const s = Math.max(W / vw, H / vh), ox = (vw * s - W) / 2, oy = (vh * s - H) / 2;
-  const x = lm.x * vw * s - ox;
-  return [mirror ? W - x : x, lm.y * vh * s - oy];
+  const m = autoFit(frameSrc.w, frameSrc.h), x = lm.x * m.dw + m.left;
+  return [mirror ? W - x : x, lm.y * m.dh + m.top];
 }
 function loadCalib() {
   try { const c = JSON.parse(localStorage.getItem('djcam-calib')); if (c && c.on < c.off) return c; } catch (e) {}
@@ -2423,7 +2430,7 @@ setTheme(themeKey);
 $('themeBtn').addEventListener('click', () => { const ks = Object.keys(THEMES); setTheme(ks[(ks.indexOf(themeKey) + 1) % ks.length]); });
 $('reset').addEventListener('click', () => controls.forEach(c => { if (c.def !== undefined) { c.value = c.def; if (ac) c.set(c.def); } }));
 
-window.__dj = { setBlend: b => { blend = b; if (b) b.t0 = ac.currentTime; }, getBlend: () => blend, hs: handState, decks, analyze, analyzeWave, getWorker: () => worker, getLim: () => lim, makeLoop, controls, hp, getPhone: () => phoneCall, getLink: () => link, getLib: () => lib, setLM: l => { landmarker = l; }, getCalib: () => calib, getRun: () => calibRun, grabs };
+window.__dj = { stageToVideo: (fx, fy) => { const m = autoFit(frameSrc.w, frameSrc.h), x = (mirror ? W - fx * W : fx * W); return { x: (x - m.left) / m.dw, y: (fy * H - m.top) / m.dh, z: 0 }; }, setBlend: b => { blend = b; if (b) b.t0 = ac.currentTime; }, getBlend: () => blend, hs: handState, decks, analyze, analyzeWave, getWorker: () => worker, getLim: () => lim, makeLoop, controls, hp, getPhone: () => phoneCall, getLink: () => link, getLib: () => lib, setLM: l => { landmarker = l; }, getCalib: () => calib, getRun: () => calibRun, grabs };
 }
 </script>
 </body>
