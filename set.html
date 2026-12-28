@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>נגן סט הבוקר</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
+<style>
+:root{color-scheme:light;--sun:#ffcf1a;--ink:#1c1206;--pink:#e5127d;--pale:#fff3bf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sun);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif}
+button,a.b{font:inherit;color:inherit;min-height:44px;border:2px solid var(--ink);border-radius:999px;background:none;padding:6px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,a.b:hover{background:var(--pale)}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--sun)}
+main{max-width:1240px;margin:auto;padding:24px 20px 60px;display:grid;gap:36px;grid-template-columns:minmax(0,1fr)}
+h1{font-size:22px;margin:0 0 18px}h2{font-size:34px;line-height:1.08;margin:18px 0 4px;font-weight:800;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#disc{width:min(74vw,330px);aspect-ratio:1;border-radius:50%;margin:auto;display:grid;place-items:center;background:repeating-radial-gradient(circle,#1c1206 0 3px,#33240f 3px 5px)}
+#disc.on{animation:s 3s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+#cover{width:42%;aspect-ratio:1;border-radius:50%;background:var(--pink) center/cover;border:5px solid var(--sun)}
+#ver{min-height:3em;margin:6px 0;font-size:15px}
+#ctl{direction:ltr;display:flex;gap:10px;align-items:center}
+#play{background:var(--pink);color:#fff;border-color:var(--pink);min-width:96px;font-weight:800}
+#seek{flex:1;accent-color:var(--pink);height:44px}
+#time{font-variant-numeric:tabular-nums;font-size:14px}
+h3{font-size:20px;margin:26px 0 6px}h3:first-child{margin-top:0}
+.t{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;border:0;border-bottom:1px solid #1c120640;border-radius:0;text-align:start;padding:9px 10px;gap:10px;justify-content:stretch}
+.t[aria-current=true]{background:var(--ink);color:var(--sun)}
+#title,#artist,.t b,.t span{text-align:right}.t b,.t span{display:block;overflow-wrap:anywhere}.t span{font-size:14px}.t.none i{opacity:.75}.t i{font-style:normal;font-size:14px;align-self:center}
+#cnt{font:inherit;color:inherit;background:var(--pale);border:2px solid var(--ink);border-radius:10px;height:44px;width:130px;padding:0 10px}#pop{font-size:14px;margin:8px 0}select{font:inherit;color:inherit;background:var(--pale);border:2px solid var(--ink);border-radius:10px;height:44px;padding:0 10px;max-width:100%}#num{margin:10px 0}#msg{font-weight:500}
+@media(min-width:860px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}#p{position:sticky;top:20px;align-self:start}}
+@media(max-width:859px){body{padding-bottom:76px}#ctl{position:fixed;inset:auto 0 0 0;background:var(--sun);border-top:2px solid var(--ink);padding:10px 14px;z-index:2}#ctl button{padding:6px 12px}#play{min-width:76px}}
+@media(prefers-reduced-motion:reduce){#disc.on{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<section id="p">
+<h1>נגן סט הבוקר</h1>
+<div id="disc"><div id="cover"></div></div>
+<h2 id="title" dir="auto"></h2><div id="artist" dir="auto"></div>
+<p id="ver" aria-live="polite"></p>
+<div id="ctl"><button id="prev">הקודם</button><button id="play">נגן</button><button id="next">הבא</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="מיקום בטראק"><span id="time">0:00</span></div>
+<div class="row"><button data-r="yes">אהבתי</button><button data-r="maybe">אולי</button><button data-r="no">לא בשבילי</button></div>
+<div class="row" id="links"></div>
+<div class="row" style="align-items:center"><a class="b" id="shz" target="_blank" rel="noopener">פתח בשאזם</a><label for="cnt">מספר זיהויים</label><input id="cnt" inputmode="numeric" autocomplete="off" placeholder="למשל 12500"></div>
+<p id="pop"></p>
+</section>
+<section>
+<div class="row" style="margin:0 0 8px"><button data-f="all">הכול</button><button data-f="yes">אהבתי</button><button data-f="maybe">אולי</button><button data-f="new">לא דירגתי</button></div>
+<div class="row" style="margin:0 0 8px"><button id="copy">העתק את הדירוגים שלי</button><button id="add">טען קבצים שהורדתי</button><input id="files" type="file" accept="audio/*" multiple hidden></div>
+<details style="margin:0 0 8px"><summary style="min-height:44px;line-height:44px;cursor:pointer">העבר דירוגים ממכשיר אחר</summary><label for="in">הדבק כאן את מה שהעתקת</label><textarea id="in" rows="4" style="display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;margin:6px 0"></textarea><button id="paste">טען דירוגים</button></details>
+<p id="msg" role="status"></p>
+<label for="sec">סגנון</label> <select id="sec"></select>
+<p id="num"></p>
+<div id="list"></div>
+<p>מקשים: רווח לנגינה, חץ ימינה לבא, חץ שמאלה לקודם, 1 אהבתי, 2 אולי, 3 לא בשבילי.</p>
+</section>
+</main>
+<audio id="au" preload="auto"></audio>
+<script>
+{
+// [אמן, שם, גרסה, מילת מפתח לזיהוי הגרסה]
+const S=[
+["חדש: קלאסיקות טרייבליות פחות מוכרות",[
+["The Colombian Drum Cartel", "Paranoid", "מתוך Twilo Volume 1, 2000", "paranoid"],
+["Manaça, DJ Chus, Ceballos", "The Strong Rhythm", "איבריקן · 2002", "strong rhythm"],
+["Papacha, Chus & Ceballos", "Benimussa", "Chus & Ceballos Iberican Remix", "ceballos"],
+["Circus Night, Chus & Ceballos", "Amazonia", "Chus & Ceballos Iberican Remix", "ceballos"],
+["DJ Chus, Pablo Ceballos", "Iberican Sound", "J.Magan & Cesar Del Rio Rmx · 126 BPM", "magan"],
+["De Loren & Colors", "Alessa", "Iberican Tribal Mix", "tribal"],
+["Junior Vasquez", "X", "Sound Factory Mix · 1994", "sound factory"],
+["Progression", "Surrender Now", "Tribal Dub · 2000", "tribal dub"],
+["Moby", "Porcelain", "Murk Remix", "murk"],
+["Shaun J. Wright, Stereogamous", "Sweat", "Staffan Lindberg Remix · 129 BPM", "lindberg"],
+["Danny Tenaglia", "Bottom Heavy", "Bottom Sound Of Lisbon · 123 BPM · 1994", "lisbon"],
+["Armand Van Helden", "Witch Doktor", "1994 · מוכר יותר", "witch doktor"]
+]],
+["חדש: טרייבלי ואנרגטי, 130 בערך ומעלה",[
+["ISAbella", "Tu Cosita", "טרייבלי · 128 BPM · 2026", "tu cosita"],
+["Iria Uriel", "Tribal Ritual Party", "Original Mix · 130 BPM · 2026", "tribal ritual party"],
+["Flor Coto", "Ritmo", "Original Mix · 130 BPM · 2026", "ritmo"],
+["Jubilee, The Carry Nation", "Move It", "The Carry Nation Remix · 134 BPM · 2026", "carry nation"],
+["Triple Five Sol, The Carry Nation", "Prime Time at the Sizzler", "The Carry Nation Remix · 134 BPM · 2026", "carry nation"],
+["Trax Unit", "The Honker", "131 BPM · 2026", "the honker"],
+["JIALING", "After All Kat", "ווג · 130 BPM · 2026", "after all kat"],
+["Alinka", "Boom Boom Untz Untz", "אסיד · 130 BPM · 2026", "boom boom untz untz"],
+["DJ Warning", "The Nightmare Before the Carry", "132 BPM · 2026", "the nightmare before the carry"],
+["DJ Split", "Quiz Loft", "132 BPM · 2026", "quiz loft"],
+["MarceauxMarceaux", "Plans Change", "135 BPM · 2026", "plans change"],
+["Gene Farris", "Original Northern", "Original Mix · 134 BPM · 2026", "original northern"],
+["Belocca", "Tribal Ritual", "Original Mix · טכנו · 132 BPM · 2022", "tribal ritual"],
+["Ralph Falcon, Oscar G", "Dark Beat (Addicted 2 Drums)", "Chus & Ceballos Mix · 133 BPM", "ceballos"]
+]],
+["קופצני ספרדי והארד האוס קווירי",[
+["Head Horny's", "Give Me More", "הטראק ששלחת", "give me more"],
+["Head Horny's", "Disco", "Original Mix · 138 BPM", "disco"],
+["Head Horny's, Vicente Belenguer", "Afroogroove", "Original Mix · 139 BPM", "afroogroove"],
+["BASHKKA, Roza Terenzi", "Act Bad", "Roza Terenzi Remix · 138 BPM", "roza terenzi"],
+["Julie Desire, Roza Terenzi", "Danse Libre", "Roza Terenzi Remix", "roza terenzi"],
+["Roza Terenzi", "Fine Gay", "MARICAS, 2024", "fine gay"],
+["Hard Ton", "Queer Nation", "2017", "queer nation"],
+["Tony De Vit", "Don't Ever Stop", "Drax Nelson Remix · 138 BPM", "drax nelson"],
+["Tony De Vit, Niki Mak", "Feel My Love (Don't Go Away)", "Eats Everything's Big Organ Remix", "big organ"],
+["99th Floor Elevators, Tony De Vit", "Hooked", "Tony De Vit Extended Remix", "tony de vit"],
+["E-Trax", "Let's Rock", "ההמנון של מועדון Trade", "let's rock"],
+["DJ Karlos, Sergio MD", "Work It", "Original Mix · 140 BPM · 2026", "work it"]
+]],
+["באותה שפה, עם ניו יורק קווירית",[
+["Celeda, Danny Tenaglia", "Music Is The Answer", "Fire Island La Musica Es La Respuesta", "fire island"],
+["Junior Vasquez", "Get Your Hands Off My Man", "Fire Island Remix", "fire island"],
+["Junior Vasquez", "If Madonna Calls"],
+["Amber", "This Is Your Night", "Junior Vasquez Sunday Night Bump Extended Remix", "vasquez"],
+["Ellis D", "Work This Pussy"],
+["CHERIII & Julie Desire", "Homo Erotic"],
+["Abdul Raeva", "Phaselock"],
+["Chris Gialanze, Ozzie Guven", "Higher"],
+["Chris Gialanze", "Cosmic Noon"],
+["Wodda", "Chunky Funk"],
+["Jhobei", "Intense Frequency"],
+["Reflex Blue", "Super Sweet Feeling"],
+["Reflex Blue", "Antiacid"],
+["Andre Zimmer", "The Quest", "Andre Zimmer's Power Piano Mix", "power piano"],
+["Andre Zimmer", "Another Luv"],
+["Baka G", "No Breaks All Fun", "Andre Zimmer Remix", "zimmer"],
+["Papa Nugs", "132 In A Ford Escort"]]],
+["ההשראה מהחבר",[
+["Jaime Soeiro, Freenzy Music", "Diamond"],
+["Chris Gialanze", "Gunna Be", "Dub Mix", "dub"],
+["Alex Vanni", "Stitched", "Extended Mix"],
+["Abdul Raeva", "Crystal Palace"],
+["Nicky Dippin'", "Your Love"],
+["Argy, Goom Gum x Josh Wink", "Don't Laugh", "Extended Mix"],
+["Andre Zimmer, René et Gaston", "Vallée De L'Armes", "Extended Mix"],
+["HoneyLuv, Roland Clark", "This Is My Life", "Bontan Remix", "bontan"]]],
+["היט אחד ונעלמו",[
+["Man 2 Man", "Male Stripper", "David Strong & Sanfrandisko Remix", "sanfrandisko"],
+["Man 2 Man, Man Parrish", "Male Stripper", "Thomas P. Heckmann Remix", "heckmann"],
+["t.A.T.u.", "All The Things She Said", "Extension 119 Club Vocal", "club vocal"],
+["t.A.T.u.", "Not Gonna Get Us", "Larry Tee Electroclash Mix", "larry tee"],
+["Laid Back", "White Horse", "Funkerman Remix", "funkerman"],
+["Desireless", "Voyage Voyage", "International Club Mix", "international"],
+["Sabrina", "Boys", "Renegade Masters Remix", "renegade"],
+["Kaoma", "Lambada", "House Remix", "house"],
+["Las Ketchup", "Aserejé", "Sanremo Remix", "sanremo"],
+["Azúcar Moreno", "Bandido", "Deep Mix", "deep"],
+["Baccara", "Yes Sir, I Can Boogie", "Drenchill Remix", "drenchill"],
+["Right Said Fred", "I'm Too Sexy", "Extended Club Mix", "club mix"],
+["Baltimora", "Tarzan Boy", "Dance Remix", "dance remix"],
+["Da Hool", "Meet Her At The Loveparade", "Nalin & Kane Remix", "nalin"],
+["Whigfield", "Saturday Night", "Nite Mix", "nite mix"],
+["Zombie Nation", "Kernkraft 400", "DJ Gius Mix", "gius"],
+["M", "Pop Muzik", "1989 Remix", "89"]]],
+["היטי ענק בגרסאות אחרות",[
+["Kylie Minogue", "Slow", "Chemical Brothers Remix", "chemical"],
+["Lady Gaga", "Abracadabra", "Gesaffelstein Remix", "gesaffelstein"],
+["Bronski Beat", "Smalltown Boy", "Arnaud Rebotini Remix", "rebotini"],
+["Kylie Minogue", "Can't Get You Out of My Head", "Peggy Gou's Midnight Remix", "midnight"],
+["Frankie Goes to Hollywood", "Relax", "Club 69 Future Anthem", "club 69"],
+["Beyoncé", "BREAK MY SOUL", "Nita Aviance Club Mix", "aviance"],
+["Madonna", "Hung Up", "SDP Extended Vocal", "sdp"],
+["Madonna", "Bring Your Love", "Twilight Mix", "twilight"],
+["Britney Spears", "Toxic", "Armand Van Helden Remix", "helden"],
+["Lady Gaga", "Judas", "Goldfrapp Remix", "goldfrapp"],
+["Kylie Minogue", "Come into My World", "Fischerspooner Mix", "fischerspooner"],
+["Donna Summer", "I Feel Love", "Patrick Cowley Mega Mix", "cowley"],
+["Whitney Houston", "It's Not Right But It's Okay", "Thunderpuss Mix", "thunderpuss"],
+["Raffaella Carrà", "Rumore", "Steve Forest Extended Mix", "forest"]]],
+["ווירי, מיוזע ומוזר",[
+["Nark", "Queer Acid Energy", "Hard Ton Remix", "hard ton"],
+["Nark", "I Wanna Be Basic"],
+["Nark", "The Space Between Us"],
+["Electrosexual & Hard Ton", "Liberation", "Dub Version", "dub"],
+["Electrosexual & Hard Ton", "I'm Your Machine", "Antoni Maiovvi's Dungeon Of Dub Mix", "dungeon"],
+["Electrosexual", "Body Work", "Kiko Remix", "kiko"],
+["Dj Krime & Hard Ton", "Spank That Ass", "Dirtbox Aciddub Remix", "dirtbox"],
+["Hard Ton & Amy Douglas", "Fill The Hours", "Massimiliano Pagliara Remix", "pagliara"],
+["Hard Ton", "Queer Nation", "Luke Solomon Remix", "solomon"],
+["Queer On Acid & Hard Ton", "Insane", "Deep Mix", "deep"],
+["Queer On Acid", "Star G"],
+["Taran & Lomov", "Bo Gets Drunk", "Queer On Acid Remix", "queer on acid"],
+["BASHKKA", "The Dip"],
+["BASHKKA", "Tenimde Tan"],
+["BASHKKA", "Act Bad"],
+["CC:DISCO!", "Magic", "BASHKKA's Basic Instinct Mix", "basic instinct"],
+["Cakes da Killa", "NEW BITCH", "Jubilee Remix", "jubilee"],
+["Cakes da Killa", "LETHAL"],
+["Kevin Aviance", "Din Da Daa 2026"],
+["Duke Dumont", "Runway", "MikeQ Remix", "mikeq"],
+["Kiddy Smile", "Let a Bitch Know", "Honey Dijon's That Bitch Knew Extended Remix", "honey dijon"],
+["LSDXOXO", "Mutant Exotic", "BADSISTA Remix", "badsista"],
+["GIDEÖN & Rush Davis", "The Two Houses"]]],
+["ווירי בספרדית",[
+["Ali X, XIMECHULA, Tkuz", "Pachanga", "Nark Remix", "nark"],
+["Nark", "Te Quiero"],
+["Samantha Hudson", "Chula"],
+["Samantha Hudson", "Disco Jet Lag"],
+["Samantha Hudson", "Demasiado Coño"],
+["Alaska y Dinarama", "A Quién Le Importa"]]],
+["רמיקסים מהעולם",[
+["Rachid Taha & Acid Arab", "Barbès", "Club Version", "club"],
+["Guilherme Arantes", "Cheia De Charme", "Spiller Remix Extended", "spiller remix"],
+["Melé", "Soul Makossa", "Extended Mix"],
+["Mory Kanté", "Yeke Yeke", "Hardfloor Mix", "hardfloor"],
+["Fluke", "Atom Bomb", "Daniel Avery Club Remix", "avery club"],
+["Sueño Latino", "Sueño Latino", "Derrick May Illusion First Mix", "illusion"],
+["Sonic Soul Orchestra, Mishell Ivon, Mr. V", "Sueno Latino 2026", "Matt Gillespie Extended Deep Rhythm Remix", "gillespie"],
+["Robotman, Richie Hawtin, Marshall Jefferson", "Do Da Doo", "DJ Minx Extended Remix", "minx"],
+["Deep Dish", "Flashdance", "Haft & Peyman S Extended Remix", "haft"],
+["Yasmine Hamdan & Acid Arab", "Hon w Honak", "Acid Arab Dub Remix", "dub"],
+["Edis & Acid Arab", "Yaktın Beni", "LB aka LABAT Remix", "labat"]]],
+["טק-האוס בספרדית",[
+["Debit", "2placesatonce"],
+["Debit", "Ni de aquialla"],
+["Debit", "Tuve suerte"],
+["Dario Nunez, Danny Rhys", "No Pares Sigue", "Extended Mix"],
+["Calussa, Barbara Doza", "La Criminal", "Extended Mix"],
+["BUJA", "Arriba y Abajo"],
+["Gama, Bautista", "Coco Loco", "Extended Mix"],
+["Andino", "Puro Fuego"],
+["Los Canarios", "Mojo Rojo"],
+["WeMart", "Cuerpo Loco"],
+["Sassy B", "Controlar", "Extended Mix"],
+["Javi Reina, Carlos Agraz", "Donde El Sol"],
+["Arzenic", "Flor De Lima", "Extended Mix"],
+["Rayzir", "Ritmo"],
+["Javi Torres, El Chuape, Michaelbm", "Jaleo", "Extended Mix"],
+["Milan, Ariztotle, TheConnect", "Mucha Ropa", "Extended Mix"],
+["Toman", "Verano En NY"],
+["John Acquaviva", "El Gordo", "The Checkup Extended Remix", "checkup"],
+["Matias Aguayo", "Minimal", "DJ Koze Remix", "koze"],
+["Rebolledo", "Pitaya Frenesí"]]],
+["אסיד וטכנו בכיוון שאהבת",[
+["Toni Rios", "Acid Morning", "Andreas Henneberg Remix", "henneberg"],
+["Foynez", "Bombreaker"],
+["D Stone", "All Over U"],
+["Brisotti", "Inside My Head"],
+["TWOLATE", "Acid Jazz"],
+["Erick Cz, Dimas Perera", "2C"],
+["ACID HARRY", "Dont Tell Me How To Rave"],
+["Rafa Barrios", "Ayeh"],
+["Jamie Jones", "Shapeshifter"],
+["Minow", "The Djs"],
+["Demuja", "Wine And Cigarettes"],
+["Architectural", "Psychedelic Dancefloor Visions"],
+["Dino Lenny", "Loud Blue"],
+["Daniel Avery", "Equinox"],
+["Sender Berlin, Studio416", "The Morning", "Truncate Dub Mix", "truncate"],
+["Truncate", "The Trip"],
+["Truncate", "Forgotten"],
+["Ben Sims, Truncate, Assailants", "Fracture 2"],
+["DJ Misjah", "Access"]]],
+["דיפ האוס לפתיחה",[
+["6th Borough Project", "The Hertz"],
+["Sweely", "Uno Dos Tres"],
+["Snad", "From Without"],
+["Lawrence", "Angels"],
+["Satoshi Tomiie", "48 Steps Deep"],
+["DJ Split", "Nite Dive"],
+["Subb-an", "Presence"],
+["Sambo", "254"],
+["Janeret", "Ocean Dreams"],
+["Apparel Wax", "005A1"],
+["Bella Boo", "8ball"],
+["Per Hammar", "Afterglow"],
+["Fort Romeau", "Come Closer"],
+["DJ Steaw", "Dats Right"],
+["Rhode & Brown", "Different Love Patterns"],
+["Will Buck", "Dont Wear It Out"],
+["Michael J. Blood", "Fixed Air"],
+["Medlar, Stu Clark", "Frankies Place", "Nail Remix", "nail"],
+["Ralph Lawson, Carl Finlow", "Echo Beach", "Wulf's Dub", "wulf"],
+["Axel Boman, Joakim Ahlund", "Svalor Radiosignal", "Axel's Dub", "axel"],
+["Demuja", "A Week In Seoul"],
+["Discuji", "Woyzeck Dub"],
+["Aubrey", "Dawn Over the Blue Planet", "Edwards Subtile Drum Version", "edward"],
+["Johannes Albert", "So vom Feeling"]]],
+["האוס מקפיץ וגרובי",[
+["Max Riolo", "Jack n Jazz"],
+["Maxdal", "Velvet Groove", "Extended Mix"],
+["Melodymann", "The Old Dayz"],
+["Norberto Acrisio", "Warehouse Rhythm", "Extended Mix"],
+["Stunna G", "Work With It", "Marc Cotterell's NY Dub Mix", "cotterell"],
+["Willie Rodriguez", "You", "Hook & Bass Dub Mix", "hook"],
+["Dope Demeanors", "Clarity", "Dub Mix", "dub"],
+["2sleep", "Jazz & Jack"],
+["Demuir", "Now I Know"],
+["Denats", "Used To Make Beats"],
+["Dj Jes", "Lovedub"],
+["Lekind", "69Swing"],
+["Barney Osborn", "Jazz Bumpin"],
+["Tiptoes", "Fire"],
+["DJ Sneak", "Already Started"],
+["DJ PHILLY PHIL", "Beats Be Very Thick"],
+["Junior Sanchez", "Groove It Yall"],
+["Skywire", "Less Is More"],
+["The Cube Guys", "Funkee Beatz", "Extended Mix"],
+["Harry Romero", "About The Beat"],
+["TB-203", "Discombobulated"],
+["Kristin Velvet", "Build That Beat"],
+["Daniel Steinberg", "The Power of Grace"],
+["Eoin DJ", "Pure U"],
+["Pancratio", "Be Yourself"]]],
+["מינימל וטק-האוס",[
+["Burnski, Kepler", "Apollo"],
+["Burnski", "Junglist"],
+["Will Hofbauer", "Bring It Back"],
+["DELPHIE", "Burbujitas"],
+["CNTRL", "CNSTRCT 1"],
+["Ron Obvious", "Comes Down"],
+["Furz", "DX7 Jam"],
+["Guy Contact", "Dance in the Grey"],
+["Shadow Function", "Deck Stress"],
+["Tripmastaz", "Def Murky"],
+["Traumer", "Do Not Resist"],
+["Nachtbraker", "Agiven"],
+["Toman", "Eyes Wide Open"],
+["Nima Gorji, Christian Burkhardt", "Grounded Source"],
+["Owen Ni", "Hexproof"],
+["Mike Sharon", "Black Jack"],
+["Crewcutz", "Boogiewoogie"],
+["Reboot", "Beet This"],
+["OddMann", "Discobobulated"],
+["Sepp", "In Front of House"],
+["Coyne", "Timetorock"],
+["Boss Priester", "BP On The Master"],
+["Jorge Savoretti, Mai Iachetti", "Dunhan Blvd"],
+["Chris Stussy", "Darkness"],
+["djfix & Jek", "unknown species"],
+["TUCCI", "Buggin'"],
+["Muster Men", "London & Tina"]]],
+["שיא: אסיד וטכנו גרובי",[
+["Brisotti", "Acid", "Extended Mix"],
+["D Stone", "32 Channels"],
+["Foynez", "2step"],
+["Papa Nugs, DJ ADHD", "The Voices"],
+["Luuk Van Dijk", "Big Things Coming"],
+["Miro Pajic", "Orbit Flight"],
+["Robert Hood", "Grace Under Fire"],
+["Steve Rachmad", "9 Completion and Delivery"],
+["Ben Sims, Truncate, ASSAILANTS", "The Roller"],
+["Surgeon, Slam", "Coaster", "Slam Mix", "slam"],
+["Joe Milli", "Mantra"],
+["PARAMIDA", "You Freakz"],
+["BASHKKA", "Surrender"],
+["Alchemical Sisters", "Double Acid"],
+["Michelle", "Open The Door"],
+["Aurora Halal", "Red Alert"],
+["GNMR", "I Love You"],
+["Ploy", "Ramos", "Verraco Reshape", "verraco"]]],
+["עם שירה, לרגעים בודדים",[
+["Milky x Mall Grab", "Just The Way You Are"],
+["ANOTR & 54 Ultra", "Talk To You"],
+["Honey Dijon & Bree Runway", "Slight Werk", "Extended Club Mix", "club"],
+["Pearson Sound & Marie Davidson", "Heat"],
+["Sudan Archives", "Yea Yea Yea", "DJ Manny Remix", "manny"],
+["Ardalan, Shaded, Life on Planets, Black V Neck", "Spiraling", "Extended Mix"],
+["Narciss & Tee Amara", "Take Me To The Top", "Cinthie Remix", "cinthie"],
+["Chris Lorenzo & Kah-Lo", "In This Bih"],
+["Silva Bumpa", "On 2nite"],
+["Prospa, Cloonee & Sybil", "Free Your Mind"],
+["IDEMI", "Feel The Power"],
+["Rochelle Jordan", "Around", "Shanti Celeste Remix", "shanti"],
+["KETTAMA & Partiboi69", "Pumpin", "Robbie Doherty Remix", "doherty"],
+["The Communards", "Don't Leave Me This Way", "Horse Meat Disco Extended Rework", "horse meat"]]]];
+const T=[];S.forEach(([sec,a])=>a.forEach(([artist,title,ver,key])=>T.push({sec,artist,title,ver:ver||"",key,id:artist+"|"+title})));
+// טיוטת הסט לפי סדר נגינה
+const PLAN=["Maxdal|Velvet Groove", "Norberto Acrisio|Warehouse Rhythm", "Coyne|Timetorock", "Jamie Jones|Shapeshifter", "Los Canarios|Mojo Rojo", "Javi Reina, Carlos Agraz|Donde El Sol", "Javi Torres, El Chuape, Michaelbm|Jaleo", "Rafa Barrios|Ayeh", "D Stone|32 Channels", "Melé|Soul Makossa", "WeMart|Cuerpo Loco", "BASHKKA|Act Bad", "Brisotti|Acid", "Nark|Queer Acid Energy", "Architectural|Psychedelic Dancefloor Visions", "Foynez|2step", "Nark|Te Quiero", "Papa Nugs, DJ ADHD|The Voices", "PARAMIDA|You Freakz", "BASHKKA|Surrender", "Foynez|Bombreaker", "LSDXOXO|Mutant Exotic", "Mory Kanté|Yeke Yeke", "Ben Sims, Truncate, ASSAILANTS|The Roller", "Electrosexual & Hard Ton|Liberation", "Toni Rios|Acid Morning", "Prospa, Cloonee & Sybil|Free Your Mind"].map(id=>T.findIndex(t=>t.id==id));
+const $=i=>document.getElementById(i),au=$("au");
+let cur=0,filter="all",want=false,tok=0,skip=0,R={},C={},stm;
+try{C=JSON.parse(localStorage.getItem("setShazam"))||{}}catch{}
+try{R=JSON.parse(localStorage.getItem("setRatings"))||{}}catch{}
+// כל הדירוגים שנשלחו עד 28.12 09:20, מאוחדים. נטענים פעם אחת אם אין כבר דירוג שמור
+try{if(!localStorage.getItem("setSeed3")){for(const [r,a] of Object.entries({"yes": ["Sweely|Uno Dos Tres", "Subb-an|Presence", "Per Hammar|Afterglow", "Johannes Albert|So vom Feeling", "Maxdal|Velvet Groove", "Brisotti|Acid", "D Stone|32 Channels", "Foynez|2step", "Papa Nugs, DJ ADHD|The Voices", "Steve Rachmad|9 Completion and Delivery", "Ben Sims, Truncate, ASSAILANTS|The Roller", "Surgeon, Slam|Coaster", "Joe Milli|Mantra", "PARAMIDA|You Freakz", "Prospa, Cloonee & Sybil|Free Your Mind", "Melé|Soul Makossa", "Mory Kanté|Yeke Yeke", "Los Canarios|Mojo Rojo", "WeMart|Cuerpo Loco", "Javi Reina, Carlos Agraz|Donde El Sol", "Foynez|Bombreaker", "Rafa Barrios|Ayeh", "Architectural|Psychedelic Dancefloor Visions", "Norberto Acrisio|Warehouse Rhythm", "Nark|Queer Acid Energy", "Electrosexual & Hard Ton|Liberation", "BASHKKA|Act Bad", "LSDXOXO|Mutant Exotic", "Nark|Te Quiero", "Javi Torres, El Chuape, Michaelbm|Jaleo", "Toni Rios|Acid Morning", "Jamie Jones|Shapeshifter", "Truncate|The Trip", "Coyne|Timetorock", "BASHKKA|Surrender"], "maybe": ["Sambo|254", "6th Borough Project|The Hertz", "Snad|From Without", "Satoshi Tomiie|48 Steps Deep", "DJ Split|Nite Dive", "Apparel Wax|005A1", "DJ Steaw|Dats Right", "Rhode & Brown|Different Love Patterns", "TB-203|Discombobulated", "Ploy|Ramos", "Milky x Mall Grab|Just The Way You Are", "The Communards|Don't Leave Me This Way", "Sonic Soul Orchestra, Mishell Ivon, Mr. V|Sueno Latino 2026", "Edis & Acid Arab|Yaktın Beni", "Debit|2placesatonce", "Dario Nunez, Danny Rhys|No Pares Sigue", "ACID HARRY|Dont Tell Me How To Rave", "Kristin Velvet|Build That Beat", "Burnski|Junglist", "Crewcutz|Boogiewoogie", "Man 2 Man|Male Stripper", "Laid Back|White Horse", "Kaoma|Lambada", "t.A.T.u.|All The Things She Said", "Nark|I Wanna Be Basic", "Cakes da Killa|NEW BITCH", "Sassy B|Controlar", "Brisotti|Inside My Head", "DJ Misjah|Access", "Mike Sharon|Black Jack", "Luuk Van Dijk|Big Things Coming", "Alchemical Sisters|Double Acid", "Honey Dijon & Bree Runway|Slight Werk"], "no": ["Michael J. Blood|Fixed Air", "Medlar, Stu Clark|Frankies Place", "Sueño Latino|Sueño Latino", "Desireless|Voyage Voyage", "Kylie Minogue|Slow", "Bronski Beat|Smalltown Boy", "Cakes da Killa|LETHAL", "Kevin Aviance|Din Da Daa 2026", "Samantha Hudson|Disco Jet Lag", "Samantha Hudson|Demasiado Coño"]}))for(const id of a)R[id]=R[id]||r;localStorage.setItem("setRatings",JSON.stringify(R));localStorage.setItem("setSeed3","1")}}catch{}
+const save=()=>{try{localStorage.setItem("setRatings",JSON.stringify(R))}catch{}};
+const L={yes:"אהבתי",maybe:"אולי",no:"לא בשבילי"};
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/['’‘]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const names=t=>t.artist.split(/, | & | x /).map(norm);
+
+let n=0;
+function jsonp(url){return new Promise((ok,no)=>{const cb="cb"+(++n)+Date.now(),s=document.createElement("script");
+ const end=()=>{clearTimeout(tm);s.remove();window[cb]=()=>{}};
+ const tm=setTimeout(()=>{end();no(Error("timeout"))},8000);
+ window[cb]=d=>{end();ok(d)};s.onerror=()=>{end();no(Error("blocked"))};
+ s.src=url+"&callback="+cb;document.head.append(s)})}
+const deezer=async q=>{const d=await jsonp("https://api.deezer.com/search?output=jsonp&limit=25&q="+encodeURIComponent(q));if(d.error)throw Error("deezer");
+ return(d.data||[]).map(x=>({src:"Deezer",artist:x.artist.name,title:x.title,url:x.preview,rank:x.rank,art:x.album&&x.album.cover_medium}))};
+const apple=async q=>((await jsonp("https://itunes.apple.com/search?media=music&entity=song&limit=25&term="+encodeURIComponent(q))).results||[]).map(x=>({src:"Apple",artist:x.artistName,title:x.trackName,id:x.trackId,url:x.previewUrl,art:(x.artworkUrl100||"").replace("100x100","300x300")}));
+function best(t,rs){let b=null,bs=0;for(const r of rs){if(!r.url)continue;
+ const rt=" "+norm(r.title)+" ",who=" "+norm(r.artist)+" "+rt;
+ if(!rt.startsWith(" "+norm(t.title)+" ")||!names(t).some(x=>who.includes(" "+x+" ")))continue;
+ const exact=!t.key||rt.includes(t.key),plain=!/ (remix|rework|dub|edit|mixed|live) /.test(rt);
+ const s=1+(t.key&&exact?4:0)+(!t.key&&plain?2:0)+(/ extended /.test(rt)?.5:0);
+ if(s>bs){bs=s;b={...r,exact}}}return b}
+let online=false;
+async function find(t,apis=[deezer,apple]){let fall=null;for(const api of apis)for(const q of[t.artist.split(/, | & | x /)[0]+" "+t.title+(t.key?" "+t.key:""),...(t.key?[t.artist.split(/, | & | x /)[0]+" "+t.title]:[])]){
+ try{const rs=await api(q);online=true;const b=best(t,rs);if(b&&b.exact)return b;fall=fall||b}catch{break}}return fall}
+function resolve(t){if(t.file)return Promise.resolve();if(t.hit&&Date.now()-t.at<6e5)return Promise.resolve();
+ return t.job=t.job||find(t).then(h=>{t.hit=h;t.at=Date.now();t.done=true;t.job=null;list();if(T[cur]===t)info()})}
+
+const fmt=x=>Number(x).toLocaleString("he-IL");
+// דף השיר בשאזם משתמש במזהה של Apple Music, לכן מאתרים אותו שם
+function shazam(){const t=T[cur];const h=t.hit;
+ $("shz").href=t.sid?"https://www.shazam.com/song/"+t.sid:"https://www.google.com/search?q="+encodeURIComponent("shazam "+t.artist+" "+t.title+" "+t.ver);
+ $("shz").textContent=t.sid?"פתח בשאזם":"חפש בשאזם";
+ $("cnt").value=C[t.id]?fmt(C[t.id]):"";
+ $("pop").textContent=h&&h.rank?`פופולריות ב-Deezer: ${Math.round(h.rank/1e4)} מתוך 100`+(h.exact?"":" (לגרסה שמתנגנת)"):"";
+ clearTimeout(stm);if(!t.sid&&!t.sdone&&!t.own)stm=setTimeout(async()=>{try{const b=best(t,await apple(t.artist.split(/, | & | x /)[0]+" "+t.title+(t.key?" "+t.key:"")));t.sdone=true;if(b&&b.exact&&b.id){t.sid=Number(b.id);if(T[cur]===t)$("shz").href="https://www.shazam.com/song/"+t.sid,$("shz").textContent="פתח בשאזם"}}catch{}},600)}
+const shown=()=>($("sec").value=="plan"?PLAN:T.map((t,i)=>i)).filter(i=>(!$("sec").value||$("sec").value=="plan"||T[i].sec==$("sec").value)&&(filter=="all"||(filter=="new"?!R[T[i].id]:R[T[i].id]==filter)));
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
+function list(){const box=$("list"),f=document.activeElement&&document.activeElement.dataset.i;box.replaceChildren();let sec="";$("num").textContent=shown().length+" טראקים";
+ for(const i of shown()){const t=T[i];if($("sec").value!="plan"&&t.sec!=sec)box.append(el("h3",sec=t.sec));
+ const b=el("button","","t"+(t.done&&!t.hit&&!t.file?" none":""));b.dataset.i=i;b.setAttribute("aria-current",i==cur);
+ const d=el("div"),a=el("b",t.title+(t.ver?" ("+t.ver+")":"")),c=el("span",t.artist);a.dir=c.dir="auto";d.append(a,c);
+ b.append(d,el("i",[R[t.id]&&L[R[t.id]],C[t.id]&&"שאזם "+fmt(C[t.id])].filter(Boolean).join(" · ")||(t.file?"קובץ מלא":t.done&&!t.hit?"רק בקישור":"")));b.onclick=()=>{skip=0;go(i,true)};box.append(b)}
+ if(!box.children.length)box.append(el("p","אין כאן טראקים עדיין. דרג כמה, או בחר סינון אחר."));
+ if(f)box.querySelector(`[data-i="${f}"]`)?.focus({preventScroll:true});
+ document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f==filter))}
+function info(){const t=T[cur],h=t.hit;shazam();$("title").textContent=t.title;$("artist").textContent=t.artist+(t.ver?" · "+t.ver:"");
+ $("cover").style.backgroundImage=h&&/^https:/.test(h.art||"")?`url("${encodeURI(h.art)}")`:"";
+ $("ver").textContent=t.file?"מנגן את הקובץ המלא שלך.":h?(h.exact?"":"שים לב, זו גרסה אחרת מזו שברשימה. ")+`קטע תצוגה מ-${h.src}: \u2068${h.artist} – ${h.title}\u2069`:t.done?(online?"לא מצאתי קטע תצוגה. נסה באחד הקישורים.":"אין גישה לשירותי המוזיקה. פתח את הקובץ בדפדפן רגיל, עם אינטרנט."):"מחפש קטע תצוגה…";
+ document.querySelectorAll("[data-r]").forEach(b=>b.setAttribute("aria-pressed",R[t.id]==b.dataset.r));
+ const q=encodeURIComponent(t.own?t.title:names(t).slice(0,2).join(" ")+" "+t.title+" "+t.ver);
+ $("links").replaceChildren(...[["YouTube","https://www.youtube.com/results?search_query="],["Spotify","https://open.spotify.com/search/"],["Beatport","https://www.beatport.com/search?q="],["Bandcamp","https://bandcamp.com/search?q="]].map(([k,u])=>{const a=el("a",k,"b");a.href=u+q;a.target="_blank";a.rel="noopener";return a}))}
+// iPhone מאפשר נגינה רק מתוך לחיצה, לכן מפעילים קטע שקט מיד ומחליפים אותו כשהטראק נמצא
+const QUIET=(()=>{const n=800,b=new Uint8Array(44+n).fill(128),v=new DataView(b.buffer),w=(o,x)=>[...x].forEach((c,i)=>b[o+i]=c.charCodeAt());w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,"data");v.setUint32(40,n,true);return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))})();
+let ready=false;
+function unlock(){if(ready)return;au.src=QUIET;const q=au.play();q&&q.then(()=>ready=true).catch(()=>{})}
+async function start(){const t=T[cur],k=++tok;want=true;
+ if(!t.file&&!(t.hit&&Date.now()-t.at<6e5)){unlock();ui();await resolve(t);if(k!=tok)return}
+ const u=t.file||t.hit&&t.hit.url;if(!u){if(skip>0&&shown().length>1){skip--;step(1,true);return}skip=0;want=false;ui();return}
+ skip=0;
+ if(au.dataset.u!=u){au.src=u;au.dataset.u=u}
+ au.play().catch(e=>{if(k==tok&&e.name!="AbortError"){want=false;ui();if(e.name=="NotAllowedError")$("ver").textContent="הדפדפן עצר את הנגינה. לחץ שוב על נגן."}})}
+function stop(){skip=0;tok++;want=false;au.pause();ui()}
+function go(i,play){tok++;au.pause();au.removeAttribute("src");au.dataset.u="";$("seek").value=0;$("time").textContent="0:00";cur=i;info();list();play?start():ui()}
+function step(d,play=want){const a=shown();if(!a.length)return;let p=a.indexOf(cur);if(p<0&&$("sec").value=="plan")p=d>0?-1:0;else if(p<0)p=d>0?a.findIndex(x=>x>cur)-1:a.filter(x=>x<cur).length;
+ go(a[(p+d+a.length)%a.length],play)}
+function ui(){$("play").textContent=want?"עצור":"נגן";$("disc").classList.toggle("on",!au.paused)}
+function rate(r){const t=T[cur];R[t.id]==r?delete R[t.id]:R[t.id]=r;save();info();list()}
+$("play").onclick=()=>want?stop():start();$("next").onclick=()=>{skip=0;step(1)};$("prev").onclick=()=>{skip=0;step(-1)};
+document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>rate(b.dataset.r));
+document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;list()});
+au.onplaying=au.onpause=ui;au.onended=()=>{if(!au.dataset.u)return;skip=T.length;step(1,true)};
+au.onerror=()=>{if(!au.dataset.u)return;const t=T[cur];want=false;au.dataset.u="";if(!t.file)t.at=0;ui();$("ver").textContent="הנגינה נכשלה. לחץ שוב על נגן."};
+au.ontimeupdate=()=>{if(!au.dataset.u)return;if(au.duration)$("seek").value=au.currentTime/au.duration*1000;const s=au.currentTime|0;$("time").textContent=(s/60|0)+":"+String(s%60).padStart(2,"0")};
+$("seek").oninput=e=>{if(au.duration)au.currentTime=e.target.value/1000*au.duration};
+$("cnt").onchange=e=>{const t=T[cur],v=e.target.value.replace(/\D/g,"").slice(0,12);v?C[t.id]=+v:delete C[t.id];try{localStorage.setItem("setShazam",JSON.stringify(C))}catch{}e.target.value=v?fmt(v):"";list()};
+$("copy").onclick=async()=>{const x=["yes","maybe","no"].map(r=>{const a=T.filter(t=>R[t.id]==r);return a.length?L[r]+":\n"+a.map(t=>"- "+t.artist+" – "+t.title+(t.ver?" ("+t.ver+")":"")+(C[t.id]?" [שאזם "+fmt(C[t.id])+"]":"")).join("\n"):""}).filter(Boolean).join("\n\n");
+ if(!x){$("msg").textContent="עוד לא דירגת טראקים.";return}
+ try{await navigator.clipboard.writeText(x)}catch{const a=el("textarea");a.value=x;document.body.append(a);a.select();document.execCommand("copy");a.remove()}$("msg").textContent="הועתק."};
+$("paste").onclick=()=>{const t=$("in").value;let r="",k=0;const by=new Map(T.map(t=>[t.artist+" – "+t.title,t]));
+ for(let x of t.split("\n")){x=x.replace(/[\u200e\u200f\u2066-\u2069]/g,"").trim();const h=["yes","maybe","no"].find(q=>x==L[q]+":");if(h){r=h;continue}if(!r||!x.startsWith("- "))continue;x=x.slice(2);
+  const m=[...by].filter(([n])=>x==n||x.startsWith(n+" (")||x.startsWith(n+" [")).sort((a,b)=>b[0].length-a[0].length)[0];if(m){R[m[1].id]=r;k++}}
+ save();info();list();$("msg").textContent=k?"נטענו "+k+" דירוגים.":"לא מצאתי דירוגים בטקסט."};
+$("add").onclick=()=>$("files").click();
+$("files").onchange=e=>{let m=0,o=0;for(const f of e.target.files){const nm=" "+norm(f.name.replace(/\.\w+$/,""))+" ";
+ const t=T.find(t=>!t.own&&nm.includes(" "+norm(t.title)+" ")&&names(t).some(x=>nm.includes(" "+x+" ")));const u=URL.createObjectURL(f);
+ if(t){t.file=u;m++}else{T.push({sec:"קבצים נוספים שלך",artist:"",title:f.name.replace(/\.\w+$/,""),ver:"",id:"file|"+f.name,file:u,own:true,done:true});o++}}
+ e.target.value="";$("msg").textContent=`${m} קבצים שויכו לרשימה, ${o} נוספו בסופה. הם נטענים עד שסוגרים את הדף.`;info();list()};
+addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches("input,select"))return;
+ if(e.key==" "){if(e.target.closest("button,a"))return;e.preventDefault();want?stop():start()}
+ else if(e.key=="ArrowRight"){skip=0;step(1)}else if(e.key=="ArrowLeft"){skip=0;step(-1)}else if("123".includes(e.key))rate(["yes","maybe","no"][e.key-1])});
+$("sec").append(new Option("כל הסגנונות",""),new Option("טיוטת הסט, לפי הסדר","plan"),...S.map(x=>new Option(x[0],x[0])));$("sec").onchange=list;
+info();list();ui();
+// ברקע: קודם Deezer לכולם, ואז Apple לאט, כי הוא מגביל את קצב הבקשות
+(async()=>{const nap=ms=>new Promise(r=>setTimeout(r,ms)),all=T.slice();let k=0;
+ for(const [api,ms] of[[deezer,150],[apple,3500]])for(const t of all){if(t.hit||t.file||t.job)continue;
+  const h=await find(t,[api]);if(!t.hit&&h){t.hit=h;t.at=Date.now()}if(api==apple||h)t.done=true;
+  if(h||api==apple){list();if(T[cur]===t&&!want)info()}
+  await nap(ms)}})();
+}
+</script>
+</body>
+</html>
