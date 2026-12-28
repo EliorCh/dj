@@ -31,7 +31,11 @@ h3{font-size:20px;margin:26px 0 6px}h3:first-child{margin-top:0}
 #title,#artist,.t b,.t span{text-align:right}.t b,.t span{display:block;overflow-wrap:anywhere}.t span{font-size:14px}.t.none i{opacity:.75}.t i{font-style:normal;font-size:14px;align-self:center}
 #cnt{font:inherit;color:inherit;background:var(--pale);border:2px solid var(--ink);border-radius:10px;height:44px;width:130px;padding:0 10px}#pop{font-size:14px;margin:8px 0}select{font:inherit;color:inherit;background:var(--pale);border:2px solid var(--ink);border-radius:10px;height:44px;padding:0 10px;max-width:100%}#num{margin:10px 0}#msg{font-weight:500}
 @media(min-width:860px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}#p{position:sticky;top:20px;align-self:start}}
-@media(max-width:859px){body{padding-bottom:76px}#ctl{position:fixed;inset:auto 0 0 0;background:var(--sun);border-top:2px solid var(--ink);padding:10px 14px;z-index:2}#ctl button{padding:6px 12px}#play{min-width:76px}}
+#now{display:none}#fwl{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;cursor:pointer}#fw{width:24px;height:24px;accent-color:var(--pink)}
+@media(max-width:859px){body{padding-bottom:180px}#disc{width:120px}#dock{position:fixed;inset:auto 0 0 0;background:var(--sun);border-top:2px solid var(--ink);padding:8px 12px 12px;z-index:2;display:flex;flex-direction:column;gap:8px}
+#now{display:block;font-weight:500;font-size:15px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rate{order:1;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#rate button{min-height:54px;padding:4px;font-weight:500;background:var(--pale)}#rate button[aria-pressed=true]{background:var(--ink)}
+#ctl{order:2}#ctl button{padding:6px 12px}#play{min-width:76px}}
 @media(prefers-reduced-motion:reduce){#disc.on{animation:none}}
 </style>
 </head>
@@ -42,8 +46,10 @@ h3{font-size:20px;margin:26px 0 6px}h3:first-child{margin-top:0}
 <div id="disc"><div id="cover"></div></div>
 <h2 id="title" dir="auto"></h2><div id="artist" dir="auto"></div>
 <p id="ver" aria-live="polite"></p>
+<div id="dock"><div id="now" dir="auto" aria-hidden="true"></div>
 <div id="ctl"><button id="prev">הקודם</button><button id="play">נגן</button><button id="next">הבא</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="מיקום בטראק"><span id="time">0:00</span></div>
-<div class="row"><button data-r="yes">אהבתי</button><button data-r="maybe">אולי</button><button data-r="no">לא בשבילי</button></div>
+<div class="row" id="rate"><button data-r="yes">אהבתי</button><button data-r="maybe">אולי</button><button data-r="no">לא בשבילי</button></div></div>
+<label id="fwl"><input type="checkbox" id="fw"> אחרי דירוג, עבור לטראק הבא</label>
 <div class="row" id="links"></div>
 <div class="row" style="align-items:center"><a class="b" id="shz" target="_blank" rel="noopener">פתח בשאזם</a><label for="cnt">מספר זיהויים</label><input id="cnt" inputmode="numeric" autocomplete="off" placeholder="למשל 12500"></div>
 <p id="pop"></p>
@@ -418,7 +424,7 @@ function list(){const box=$("list"),f=document.activeElement&&document.activeEle
  if(!box.children.length)box.append(el("p","אין כאן טראקים עדיין. דרג כמה, או בחר סינון אחר."));
  if(f)box.querySelector(`[data-i="${f}"]`)?.focus({preventScroll:true});
  document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f==filter))}
-function info(){const t=T[cur],h=t.hit;shazam();$("title").textContent=t.title;$("artist").textContent=t.artist+(t.ver?" · "+t.ver:"");
+function info(){const t=T[cur],h=t.hit;$("now").textContent=[t.title,t.artist].filter(Boolean).join(" · ");shazam();$("title").textContent=t.title;$("artist").textContent=t.artist+(t.ver?" · "+t.ver:"");
  $("cover").style.backgroundImage=h&&/^https:/.test(h.art||"")?`url("${encodeURI(h.art)}")`:"";
  $("ver").textContent=t.file?"מנגן את הקובץ המלא שלך.":h?(h.exact?"":"שים לב, זו גרסה אחרת מזו שברשימה. ")+`קטע תצוגה מ-${h.src}: \u2068${h.artist} – ${h.title}\u2069`:t.done?(online?"לא מצאתי קטע תצוגה. נסה באחד הקישורים.":"אין גישה לשירותי המוזיקה. פתח את הקובץ בדפדפן רגיל, עם אינטרנט."):"מחפש קטע תצוגה…";
  document.querySelectorAll("[data-r]").forEach(b=>b.setAttribute("aria-pressed",R[t.id]==b.dataset.r));
@@ -439,7 +445,7 @@ function go(i,play){tok++;au.pause();au.removeAttribute("src");au.dataset.u="";$
 function step(d,play=want){const a=shown();if(!a.length)return;let p=a.indexOf(cur);if(p<0&&$("sec").value=="plan")p=d>0?-1:0;else if(p<0)p=d>0?a.findIndex(x=>x>cur)-1:a.filter(x=>x<cur).length;
  go(a[(p+d+a.length)%a.length],play)}
 function ui(){$("play").textContent=want?"עצור":"נגן";$("disc").classList.toggle("on",!au.paused)}
-function rate(r){const t=T[cur];R[t.id]==r?delete R[t.id]:R[t.id]=r;save();info();list()}
+function rate(r){const t=T[cur];R[t.id]==r?delete R[t.id]:R[t.id]=r;save();info();list();if($("fw").checked&&R[t.id]){skip=0;step(1)}}
 $("play").onclick=()=>want?stop():start();$("next").onclick=()=>{skip=0;step(1)};$("prev").onclick=()=>{skip=0;step(-1)};
 document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>rate(b.dataset.r));
 document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;list()});
@@ -455,6 +461,7 @@ $("paste").onclick=()=>{const t=$("in").value;let r="",k=0;const by=new Map(T.ma
  for(let x of t.split("\n")){x=x.replace(/[\u200e\u200f\u2066-\u2069]/g,"").trim();const h=["yes","maybe","no"].find(q=>x==L[q]+":");if(h){r=h;continue}if(!r||!x.startsWith("- "))continue;x=x.slice(2);
   const m=[...by].filter(([n])=>x==n||x.startsWith(n+" (")||x.startsWith(n+" [")).sort((a,b)=>b[0].length-a[0].length)[0];if(m){R[m[1].id]=r;k++}}
  save();info();list();$("msg").textContent=k?"נטענו "+k+" דירוגים.":"לא מצאתי דירוגים בטקסט."};
+try{$("fw").checked=localStorage.getItem("setFw")=="1"}catch{}$("fw").onchange=e=>{try{localStorage.setItem("setFw",e.target.checked?"1":"0")}catch{}};
 $("add").onclick=()=>$("files").click();
 $("files").onchange=e=>{let m=0,o=0;for(const f of e.target.files){const nm=" "+norm(f.name.replace(/\.\w+$/,""))+" ";
  const t=T.find(t=>!t.own&&nm.includes(" "+norm(t.title)+" ")&&names(t).some(x=>nm.includes(" "+x+" ")));const u=URL.createObjectURL(f);
