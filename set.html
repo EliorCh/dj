@@ -31,9 +31,10 @@ h3{font-size:20px;margin:26px 0 6px}h3:first-child{margin-top:0}
 #title,#artist,.t b,.t span{text-align:right}.t b,.t span{display:block;overflow-wrap:anywhere}.t span{font-size:14px}.t.none i{opacity:.75}.t i{font-style:normal;font-size:14px;align-self:center}
 #cnt{font:inherit;color:inherit;background:var(--pale);border:2px solid var(--ink);border-radius:10px;height:44px;width:130px;padding:0 10px}#pop{font-size:14px;margin:8px 0}select{font:inherit;color:inherit;background:var(--pale);border:2px solid var(--ink);border-radius:10px;height:44px;padding:0 10px;max-width:100%}#num{margin:10px 0}#msg{font-weight:500}
 @media(min-width:860px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}#p{position:sticky;top:20px;align-self:start}}
-#now{display:none}#fwl{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;cursor:pointer}#fw{width:24px;height:24px;accent-color:var(--pink)}
-@media(max-width:859px){body{padding-bottom:180px}#disc{width:120px}#dock{position:fixed;inset:auto 0 0 0;background:var(--sun);border-top:2px solid var(--ink);padding:8px 12px 12px;z-index:2;display:flex;flex-direction:column;gap:8px}
-#now{display:block;font-weight:500;font-size:15px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nowr{display:none}#fwl{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;cursor:pointer}#fw{width:24px;height:24px;accent-color:var(--pink)}
+@media(max-width:859px){body{padding-bottom:200px}#disc{width:120px}#dock{position:fixed;inset:auto 0 0 0;background:var(--sun);border-top:2px solid var(--ink);padding:8px 12px 12px;z-index:2;display:flex;flex-direction:column;gap:8px}
+#nowr{display:flex;align-items:center;gap:10px}#more{flex:none;font-size:15px;padding:4px 14px}#more[aria-expanded=true]{background:var(--ink);color:var(--sun)}#links{order:-1;display:none;margin:0;grid-template-columns:1fr 1fr}#links.open{display:grid}#links a{background:var(--pale)}
+#now{flex:1;font-weight:500;font-size:15px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rate{order:1;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#rate button{min-height:54px;padding:4px;font-weight:500;background:var(--pale)}#rate button[aria-pressed=true]{background:var(--ink)}
 #ctl{order:2}#ctl button{padding:6px 12px}#play{min-width:76px}}
 @media(prefers-reduced-motion:reduce){#disc.on{animation:none}}
@@ -46,11 +47,11 @@ h3{font-size:20px;margin:26px 0 6px}h3:first-child{margin-top:0}
 <div id="disc"><div id="cover"></div></div>
 <h2 id="title" dir="auto"></h2><div id="artist" dir="auto"></div>
 <p id="ver" aria-live="polite"></p>
-<div id="dock"><div id="now" dir="auto" aria-hidden="true"></div>
+<div id="dock"><div id="nowr"><div id="now" dir="auto" aria-hidden="true"></div><button id="more" aria-expanded="false" aria-controls="links">פתח באתר</button></div>
 <div id="ctl"><button id="prev">הקודם</button><button id="play">נגן</button><button id="next">הבא</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="מיקום בטראק"><span id="time">0:00</span></div>
-<div class="row" id="rate"><button data-r="yes">אהבתי</button><button data-r="maybe">אולי</button><button data-r="no">לא בשבילי</button></div></div>
+<div class="row" id="rate"><button data-r="yes">אהבתי</button><button data-r="maybe">אולי</button><button data-r="no">לא בשבילי</button></div>
+<div class="row" id="links"></div></div>
 <label id="fwl"><input type="checkbox" id="fw"> אחרי דירוג, עבור לטראק הבא</label>
-<div class="row" id="links"></div>
 <div class="row" style="align-items:center"><a class="b" id="shz" target="_blank" rel="noopener">פתח בשאזם</a><label for="cnt">מספר זיהויים</label><input id="cnt" inputmode="numeric" autocomplete="off" placeholder="למשל 12500"></div>
 <p id="pop"></p>
 </section>
@@ -132,7 +133,6 @@ const S=[
 ["BASHKKA, Roza Terenzi", "Act Bad", "Roza Terenzi Remix · 138 BPM", "roza terenzi"],
 ["Julie Desire, Roza Terenzi", "Danse Libre", "Roza Terenzi Remix", "roza terenzi"],
 ["Roza Terenzi", "Fine Gay", "MARICAS, 2024", "fine gay"],
-["Hard Ton", "Queer Nation", "2017", "queer nation"],
 ["Tony De Vit", "Don't Ever Stop", "Drax Nelson Remix · 138 BPM", "drax nelson"],
 ["Tony De Vit, Niki Mak", "Feel My Love (Don't Go Away)", "Eats Everything's Big Organ Remix", "big organ"],
 ["99th Floor Elevators, Tony De Vit", "Hooked", "Tony De Vit Extended Remix", "tony de vit"],
@@ -486,6 +486,7 @@ $("paste").onclick=()=>{const t=$("in").value;let r="",k=0;const by=new Map(T.ma
  for(let x of t.split("\n")){x=x.replace(/[\u200e\u200f\u2066-\u2069]/g,"").trim();const h=["yes","maybe","no"].find(q=>x==L[q]+":");if(h){r=h;continue}if(!r||!x.startsWith("- "))continue;x=x.slice(2);
   const m=[...by].filter(([n])=>x==n||x.startsWith(n+" (")||x.startsWith(n+" [")).sort((a,b)=>b[0].length-a[0].length)[0];if(m){R[m[1].id]=r;k++}}
  save();info();list();$("msg").textContent=k?"נטענו "+k+" דירוגים.":"לא מצאתי דירוגים בטקסט."};
+$("more").onclick=()=>$("more").setAttribute("aria-expanded",$("links").classList.toggle("open"));
 try{$("fw").checked=localStorage.getItem("setFw")=="1"}catch{}$("fw").onchange=e=>{try{localStorage.setItem("setFw",e.target.checked?"1":"0")}catch{}};
 $("add").onclick=()=>$("files").click();
 $("files").onchange=e=>{let m=0,o=0;for(const f of e.target.files){const nm=" "+norm(f.name.replace(/\.\w+$/,""))+" ";
